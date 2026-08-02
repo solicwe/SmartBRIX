@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Brix Master">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00E676"/>
+      <stop offset="1" stop-color="#00A344"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- droplet, the sweetness reading this whole app is built around -->
+  <path d="M128 58c31 41 50 71 50 92a50 50 0 0 1-100 0c0-21 19-51 50-92z" fill="#fff" fill-opacity="0.96"/>
+  <!-- leaf sprouting off the droplet tip -->
+  <ellipse cx="172" cy="94" rx="50" ry="18" transform="rotate(-28 172 94)" fill="#095C2D"/>
+  <circle cx="119" cy="173" r="15" fill="#00A344"/>
+</svg>

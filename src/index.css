@@ -1,0 +1,375 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out forwards;
+}
+
+@layer base {
+  :root {
+    /* SmartBrix light theme */
+    --background: 220 20% 97%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 145 100% 39%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+
+    --accent: 263 100% 46%;
+    --accent-foreground: 0 0% 100%;
+
+    --alert: 24 100% 50%;
+    --alert-foreground: 0 0% 100%;
+
+    --success: 145 100% 39%;
+    --success-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --harvest: 45 100% 51%;
+    --harvest-foreground: 222 47% 11%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 145 100% 39%;
+
+    --radius: 1rem;
+
+    /* Premium Shadows */
+    --shadow-sm: 0 1px 2px hsla(220, 13%, 30%, 0.04);
+    --shadow-md: 0 4px 12px hsla(220, 13%, 30%, 0.08);
+    --shadow-lg: 0 8px 24px hsla(220, 13%, 30%, 0.12);
+    --shadow-xl: 0 16px 48px hsla(220, 13%, 30%, 0.16);
+
+    /* Gradient definitions */
+    --gradient-primary: linear-gradient(135deg, hsl(145, 100%, 39%) 0%, hsl(160, 84%, 39%) 100%);
+    --gradient-alert: linear-gradient(135deg, hsl(24, 100%, 50%) 0%, hsl(35, 100%, 50%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(263, 100%, 46%) 0%, hsl(280, 100%, 60%) 100%);
+    --gradient-card: linear-gradient(180deg, hsla(0, 0%, 100%, 1) 0%, hsla(220, 20%, 98%, 1) 100%);
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 145 100% 39%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 263 100% 46%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 145 100% 39%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', system-ui, sans-serif;
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer components {
+  /* Premium Card */
+  .premium-card {
+    @apply relative overflow-hidden rounded-2xl bg-card;
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .premium-card:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+
+  /* Alert Card */
+  .alert-card {
+    @apply relative overflow-hidden rounded-xl px-4 py-3;
+    background: linear-gradient(135deg, hsla(0, 100%, 97%, 1) 0%, hsla(24, 100%, 96%, 1) 100%);
+    border: 1px solid hsla(0, 100%, 90%, 0.5);
+  }
+
+  .alert-card.warning {
+    background: linear-gradient(135deg, hsla(45, 100%, 96%, 1) 0%, hsla(35, 100%, 94%, 1) 100%);
+    border-color: hsla(45, 100%, 80%, 0.5);
+  }
+
+  .alert-card.success {
+    background: linear-gradient(135deg, hsla(145, 100%, 96%, 1) 0%, hsla(160, 100%, 94%, 1) 100%);
+    border-color: hsla(145, 100%, 80%, 0.5);
+  }
+
+  /* Status Badge */
+  .status-badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium;
+  }
+
+  .status-badge.healthy {
+    @apply bg-primary/10 text-primary;
+  }
+
+  .status-badge.stressed {
+    @apply bg-alert/10 text-alert;
+  }
+
+  .status-badge.harvest {
+    background: hsla(45, 100%, 51%, 0.15);
+    color: hsl(35, 100%, 35%);
+  }
+
+  /* Metric Card */
+  .metric-card {
+    @apply premium-card p-4 flex flex-col gap-2;
+  }
+
+  /* Floating Action Button */
+  .fab-primary {
+    @apply fixed z-50 flex items-center justify-center rounded-full text-primary-foreground;
+    background: var(--gradient-primary);
+    box-shadow: 0 4px 20px hsla(145, 100%, 39%, 0.4);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .fab-primary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 28px hsla(145, 100%, 39%, 0.5);
+  }
+
+  .fab-primary:active {
+    transform: scale(0.98);
+  }
+
+  /* Highlighted card used for summaries and tips */
+  .highlight-card {
+    @apply premium-card overflow-hidden;
+    background: linear-gradient(135deg, hsla(263, 100%, 98%, 1) 0%, hsla(280, 100%, 97%, 1) 100%);
+    border: 1px solid hsla(263, 100%, 90%, 0.5);
+  }
+
+  .highlight-badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    background: var(--gradient-accent);
+    color: white;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav-item {
+    @apply flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-xl transition-all duration-200;
+  }
+
+  .bottom-nav-item.active {
+    @apply text-primary bg-primary/10;
+  }
+
+  .bottom-nav-item:not(.active) {
+    @apply text-muted-foreground;
+  }
+
+  .bottom-nav-item:not(.active):hover {
+    @apply text-foreground bg-muted;
+  }
+
+  /* Recipe Card */
+  .recipe-card {
+    @apply premium-card overflow-hidden;
+  }
+
+  .recipe-card .recipe-image {
+    @apply w-full h-28 object-cover bg-gradient-to-br from-primary/20 to-accent/20;
+  }
+
+  /* Progress Bar */
+  .progress-bar {
+    @apply h-2 rounded-full bg-muted overflow-hidden;
+  }
+
+  .progress-bar .progress-fill {
+    @apply h-full rounded-full transition-all duration-500;
+  }
+
+  .progress-bar .progress-fill.primary {
+    background: var(--gradient-primary);
+  }
+
+  .progress-bar .progress-fill.accent {
+    background: var(--gradient-accent);
+  }
+
+  /* Sparkline Container */
+  .sparkline-container {
+    @apply h-8 w-20;
+  }
+
+  /* Section Title */
+  .section-title {
+    @apply text-sm font-semibold text-muted-foreground uppercase tracking-wider;
+  }
+
+  /* Soft Button */
+  .btn-soft {
+    @apply px-4 py-2 rounded-xl font-medium transition-all duration-200;
+  }
+
+  .btn-soft.primary {
+    @apply bg-primary/10 text-primary hover:bg-primary/20;
+  }
+
+  .btn-soft.accent {
+    @apply bg-accent/10 text-accent hover:bg-accent/20;
+  }
+
+  .btn-soft.alert {
+    @apply bg-alert/10 text-alert hover:bg-alert/20;
+  }
+
+  /* Gradient Button */
+  .btn-gradient {
+    @apply px-6 py-3 rounded-xl font-semibold text-white transition-all duration-200;
+    background: var(--gradient-primary);
+    box-shadow: 0 4px 14px hsla(145, 100%, 39%, 0.3);
+  }
+
+  .btn-gradient:hover {
+    box-shadow: 0 6px 20px hsla(145, 100%, 39%, 0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-gradient.accent {
+    background: var(--gradient-accent);
+    box-shadow: 0 4px 14px hsla(263, 100%, 46%, 0.3);
+  }
+
+  .btn-gradient.accent:hover {
+    box-shadow: 0 6px 20px hsla(263, 100%, 46%, 0.4);
+  }
+
+  /* Donut Chart Center */
+  .donut-center {
+    @apply absolute inset-0 flex flex-col items-center justify-center;
+  }
+
+  /* Group Header */
+  .group-header {
+    @apply flex items-center gap-2 px-1 py-2;
+  }
+
+  .group-header .group-icon {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center text-lg;
+    background: var(--gradient-primary);
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted));
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}
+
+/* Hide scrollbar for horizontal scroll */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mobile Touch Optimizations */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger touch targets on mobile */
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Smoother drag on mobile */
+  .sortable-item {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Drag and Drop Styles */
+.dragging-overlay {
+  box-shadow: var(--shadow-xl);
+  transform: scale(1.02);
+  opacity: 0.95;
+}
+
+/* Safe area for notched devices */
+.safe-area-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.safe-area-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+/*
+  Utilities used by the account screens that were added after the original
+  design. Kept in the same visual language as the rest of the app so they sit
+  alongside the existing cards and buttons rather than against them.
+*/
+@layer components {
+  .btn-primary {
+    @apply btn-gradient;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-foreground;
+  }
+
+  /* Handles and other identifiers read better with fixed width digits. */
+  .readout {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sheet-surface {
+    @apply relative bg-card rounded-t-3xl;
+    box-shadow: var(--shadow-xl);
+  }
+}
