@@ -62,14 +62,6 @@ npm run dev
 
 The dev server runs on http://localhost:8080.
 
-## Demo for a presentation
-
-On the sign-in screen, tap "ทดลองใช้ทันที (ฟาร์มสาธิต)". It signs in to a demo account
-(`demo@smartbrix.test`, password made on first use and kept in this browser) with a seeded farm, without typing anything. The home screen then has a
-banner, "ดูฟีเจอร์ทั้งหมด", that opens the feature list (`src/screens/ShowcaseScreen.tsx`; also
-in Profile). Each row says whether the feature works now, runs in simulated mode, or waits for the
-ESP32 controller, and tapping a row opens that screen.
-
 ## Scripts
 
 | Command | What it does |
