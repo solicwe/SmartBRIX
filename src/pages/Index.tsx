@@ -14,13 +14,16 @@ import AlertsScreen from '@/screens/AlertsScreen';
 import BrixRecordScreen from '@/screens/BrixRecordScreen';
 import OrdersScreen from '@/screens/OrdersScreen';
 import DevicesScreen from '@/screens/DevicesScreen';
+import ShowcaseScreen, { type ShowcaseTarget } from '@/screens/ShowcaseScreen';
+import { useFarm } from '@/hooks/useFarm';
 import OnboardingWizard from '@/components/OnboardingWizard';
 import { useAuth } from '@/hooks/useAuth';
 
-type SubScreen = 'analytics' | 'cost-calculator' | 'growth-timeline' | 'seasonal-recommend' | 'alerts' | 'brix-record' | 'orders' | 'devices' | null;
+type SubScreen = 'analytics' | 'cost-calculator' | 'growth-timeline' | 'seasonal-recommend' | 'alerts' | 'brix-record' | 'orders' | 'devices' | 'showcase' | null;
 
 const Index = () => {
   const { user } = useAuth();
+  const { farm } = useFarm();
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [selectedPotId, setSelectedPotId] = useState<string | null>(null);
   const [activeSubScreen, setActiveSubScreen] = useState<SubScreen>(null);
@@ -100,6 +103,9 @@ const Index = () => {
     if (activeSubScreen === 'brix-record') {
       return <BrixRecordScreen onBack={handleBackFromSubScreen} />;
     }
+    if (activeSubScreen === 'showcase') {
+      return <ShowcaseScreen onBack={handleBackFromSubScreen} onOpen={openFeature} />;
+    }
     if (activeSubScreen === 'devices') {
       return <DevicesScreen onBack={handleBackFromSubScreen} />;
     }
@@ -125,6 +131,7 @@ const Index = () => {
             onNavigateToBrixRecord={handleNavigateToBrixRecord}
             onNavigateToDevices={() => setActiveSubScreen('devices')}
             onNavigateToPlans={() => handleTabChange('me')}
+            onNavigateToShowcase={() => setActiveSubScreen('showcase')}
           />
         );
       case 'pots':
@@ -134,7 +141,7 @@ const Index = () => {
       case 'market':
         return <MarketScreen />;
       case 'me':
-        return <ProfileScreen onNavigateToOrders={() => setActiveSubScreen('orders')} onNavigateToDevices={() => setActiveSubScreen('devices')} />;
+        return <ProfileScreen onNavigateToOrders={() => setActiveSubScreen('orders')} onNavigateToDevices={() => setActiveSubScreen('devices')} onNavigateToShowcase={() => setActiveSubScreen('showcase')} />;
       default:
         return (
           <HomeScreen
@@ -148,9 +155,25 @@ const Index = () => {
             onNavigateToBrixRecord={handleNavigateToBrixRecord}
             onNavigateToDevices={() => setActiveSubScreen('devices')}
             onNavigateToPlans={() => handleTabChange('me')}
+            onNavigateToShowcase={() => setActiveSubScreen('showcase')}
           />
         );
     }
+  };
+
+  // The feature tour opens the real screen for each feature.
+  const openFeature = (target: ShowcaseTarget) => {
+    setSelectedPotId(null);
+    setActiveSubScreen(null);
+    if (target === 'home' || target === 'pots' || target === 'create' || target === 'market' || target === 'me') {
+      setActiveTab(target);
+    } else if (target === 'pot') {
+      setActiveTab('pots');
+      setSelectedPotId(farm.pots[0]?.id ?? null);
+    } else {
+      setActiveSubScreen(target);
+    }
+    window.scrollTo(0, 0);
   };
 
   const handleTabChange = (tab: TabType) => {

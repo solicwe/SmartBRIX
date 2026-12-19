@@ -7,14 +7,23 @@ import { useAuth } from '@/hooks/useAuth';
 import HandleChangeModal from '@/components/HandleChangeModal';
 import { useNotifications } from '@/hooks/useNotifications';
 import { nameSchema } from '@/lib/backend/schemas';
+import { useFarm } from '@/hooks/useFarm';
+import { statusCounts, summarize } from '@/lib/backend/farm';
 
 interface ProfileScreenProps {
   onNavigateToOrders?: () => void;
   onNavigateToDevices?: () => void;
+  onNavigateToShowcase?: () => void;
 }
 
-const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices }: ProfileScreenProps) => {
+const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices, onNavigateToShowcase }: ProfileScreenProps) => {
   const { user, subscription, signOut, updateProfile } = useAuth();
+  const { farm } = useFarm();
+  const counts = statusCounts(farm);
+  const grades = farm.pots.map((p) => summarize(farm, p.id)?.grade).filter(Boolean) as string[];
+  const gradeScore: Record<string, number> = { 'A+': 4, A: 3, B: 2, C: 1 };
+  const avg = grades.length ? grades.reduce((t, g) => t + gradeScore[g], 0) / grades.length : 0;
+  const avgGrade = !grades.length ? '-' : avg >= 3.5 ? 'A+' : avg >= 2.5 ? 'A' : avg >= 1.5 ? 'B' : 'C';
   const { preferences, updatePreference } = useNotifications();
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showHandleChange, setShowHandleChange] = useState(false);
@@ -144,15 +153,15 @@ const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices }: ProfileScree
       <section className="px-5 py-3">
         <div className="grid grid-cols-3 gap-3">
           <div className="premium-card p-4 text-center">
-            <p className="text-2xl font-bold text-primary">24</p>
+            <p className="text-2xl font-bold text-primary">{farm.pots.length}</p>
             <p className="text-xs text-muted-foreground">กระถางที่ใช้งาน</p>
           </div>
           <div className="premium-card p-4 text-center">
-            <p className="text-2xl font-bold text-accent">156</p>
-            <p className="text-xs text-muted-foreground">เก็บเกี่ยวแล้ว</p>
+            <p className="text-2xl font-bold text-accent">{counts.ready}</p>
+            <p className="text-xs text-muted-foreground">พร้อมเก็บเกี่ยว</p>
           </div>
           <div className="premium-card p-4 text-center">
-            <p className="text-2xl font-bold text-harvest">4.8</p>
+            <p className="text-2xl font-bold text-harvest">{avgGrade}</p>
             <p className="text-xs text-muted-foreground">เกรดเฉลี่ย</p>
           </div>
         </div>
@@ -183,6 +192,16 @@ const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices }: ProfileScree
             />
           </div>
           <button
+            onClick={onNavigateToShowcase}
+            className="w-full flex items-center justify-between p-4 border-b border-border hover:bg-muted/50 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <span className="w-5 text-center" aria-hidden>🌱</span>
+              <span className="font-medium text-foreground">ฟีเจอร์ทั้งหมดของ SmartBrix</span>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          </button>
+          <button
             onClick={onNavigateToDevices}
             className="w-full flex items-center justify-between p-4 border-b border-border hover:bg-muted/50 transition-colors"
           >
@@ -191,7 +210,7 @@ const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices }: ProfileScree
               <span className="font-medium text-foreground">อุปกรณ์ IoT</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-primary font-medium">6 อุปกรณ์</span>
+              <span className="text-xs text-primary font-medium">{farm.devices.length} อุปกรณ์</span>
               <ChevronRight className="w-5 h-5 text-muted-foreground" />
             </div>
           </button>

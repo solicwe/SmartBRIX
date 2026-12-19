@@ -8,6 +8,9 @@ export interface IotResult {
 }
 
 // Send one command to the farm controller through the iot-command function.
+// If the function cannot be reached (offline, not deployed, old version) the
+// command is kept on this device only and reported as simulated, so the demo
+// never stops on a network error. No hardware is touched in that case.
 export const sendIotCommand = async (
   command: IotCommand,
   deviceId: string,
@@ -16,7 +19,10 @@ export const sendIotCommand = async (
   const { data, error } = await supabase.functions.invoke('iot-command', {
     body: { command, deviceId, recipe: command === 'fan' ? { fanSpeed: 100 } : recipe },
   });
-  if (error) throw error;
+  if (error) {
+    console.warn('iot-command unavailable, using simulated mode:', error.message);
+    return { simulated: true };
+  }
   return { simulated: Boolean(data?.simulated) };
 };
 

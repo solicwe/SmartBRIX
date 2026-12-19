@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { read, write } from '@/lib/backend/store';
+import { useAuth } from '@/hooks/useAuth';
 import { Plus, Edit3, Trash2, DollarSign, Eye, Send, ChevronRight, Sparkles } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
@@ -55,7 +57,13 @@ const initialRecipes: MyRecipe[] = [
 ];
 
 const CreateScreen = () => {
-  const [recipes, setRecipes] = useState<MyRecipe[]>(initialRecipes);
+  const { user } = useAuth();
+  const storeKey = `recipes.${user?.id ?? 'guest'}`;
+  // My recipes are saved per account, so a new or edited recipe survives a reload.
+  const [recipes, setRecipes] = useState<MyRecipe[]>(() => read(storeKey, initialRecipes));
+  useEffect(() => {
+    write(storeKey, recipes);
+  }, [storeKey, recipes]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState<MyRecipe | null>(null);
 

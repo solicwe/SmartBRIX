@@ -1,9 +1,5 @@
-// One place that knows what a crop looks like in the interface.
-//
-// The app used to lean on fruit emoji for this, which rendered differently on
-// every platform and read as decoration rather than data. A short code on a
-// colour swatch behaves like the label on a seed tray: consistent, legible at
-// 16px, and unambiguous once you have seen it twice.
+// One place that knows what a crop looks like in the interface: its emoji,
+// shown on the crop's colour by CropMark.
 
 export interface Crop {
   id: string;
@@ -11,22 +7,23 @@ export interface Crop {
   code: string;
   tint: string;
   description: string;
-  // Real photo in public/crops/<id>.jpg (see CREDITS.md there).
-  photo?: boolean;
+  emoji: string;
 }
 
 export const CROPS: Crop[] = [
-  { id: 'melon', photo: true, name: 'เมลอน', code: 'ML', tint: '80 45% 42%', description: 'หวานฉ่ำ พรีเมียม' },
-  { id: 'tomato', photo: true, name: 'มะเขือเทศ', code: 'TM', tint: '4 62% 48%', description: 'ผลแดงสด กรอบอร่อย' },
-  { id: 'strawberry', photo: true, name: 'สตรอเบอร์รี่', code: 'SB', tint: '345 62% 48%', description: 'หอมหวาน รสเข้ม' },
-  { id: 'grape', photo: true, name: 'องุ่น', code: 'GR', tint: '280 28% 45%', description: 'คุณภาพ Wine-Grade' },
-  { id: 'watermelon', photo: true, name: 'แตงโม', code: 'WM', tint: '150 42% 36%', description: 'ผลใหญ่ เนื้อแดง' },
-  { id: 'pepper', photo: true, name: 'พริกหวาน', code: 'PP', tint: '36 72% 45%', description: 'สีสด รสหวาน' },
-  { id: 'cucumber', name: 'แตงกวา', code: 'CU', tint: '100 38% 38%', description: 'กรอบ สดชื่น' },
+  { id: 'melon', emoji: '🍈', name: 'เมลอน', code: 'ML', tint: '80 45% 42%', description: 'หวานฉ่ำ พรีเมียม' },
+  { id: 'tomato', emoji: '🍅', name: 'มะเขือเทศ', code: 'TM', tint: '4 62% 48%', description: 'ผลแดงสด กรอบอร่อย' },
+  { id: 'strawberry', emoji: '🍓', name: 'สตรอเบอร์รี่', code: 'SB', tint: '345 62% 48%', description: 'หอมหวาน รสเข้ม' },
+  { id: 'grape', emoji: '🍇', name: 'องุ่น', code: 'GR', tint: '280 28% 45%', description: 'คุณภาพ Wine-Grade' },
+  { id: 'watermelon', emoji: '🍉', name: 'แตงโม', code: 'WM', tint: '150 42% 36%', description: 'ผลใหญ่ เนื้อแดง' },
+  { id: 'pepper', emoji: '🫑', name: 'พริกหวาน', code: 'PP', tint: '36 72% 45%', description: 'สีสด รสหวาน' },
+  { id: 'lettuce', emoji: '🥬', name: 'ผักสลัด', code: 'LT', tint: '110 45% 40%', description: 'ใบกรอบ สด' },
+  { id: 'cucumber', emoji: '🥒', name: 'แตงกวา', code: 'CU', tint: '100 38% 38%', description: 'กรอบ สดชื่น' },
 ];
 
 const FALLBACK: Crop = {
   id: 'other',
+  emoji: '🌱',
   name: 'อื่นๆ',
   code: 'GN',
   tint: '150 8% 45%',

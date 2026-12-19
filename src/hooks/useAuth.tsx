@@ -6,6 +6,7 @@ import {
   signUp as backendSignUp,
   claimHandle as backendClaimHandle,
   changeHandle as backendChangeHandle,
+  handleIsAvailable,
   updateUser,
   type User,
 } from '@/lib/backend/auth';
@@ -19,6 +20,8 @@ interface AuthContextValue {
   signIn: (input: SignInInput) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
   signOut: () => void;
+  // One tap into a ready demo farm, for showing the app to people.
+  startDemo: () => Promise<void>;
   updateProfile: (patch: { name?: string }) => void;
   claimHandle: (handle: string) => void;
   changeHandle: (handle: string) => void;
@@ -63,6 +66,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     refresh();
   }, [refresh]);
 
+  const startDemo = useCallback(async () => {
+    const demo = { name: 'Demo Farm', email: 'demo@smartbrix.app', password: 'SmartBrix-demo-2026' };
+    let signedIn;
+    try {
+      signedIn = await backendSignIn({ email: demo.email, password: demo.password });
+    } catch {
+      signedIn = await backendSignUp(demo);
+    }
+    if (!signedIn.handle) {
+      // Another demo account may already own the name on this browser.
+      const free = ['demo_farm', 'demo_farm_2', 'demo_farm_3'].find((h) => handleIsAvailable(h));
+      backendClaimHandle(signedIn.id, free ?? `demo_${Date.now().toString(36)}`);
+    }
+    localStorage.setItem(`smartbrix.onboarded.${signedIn.id}`, 'true');
+    refresh();
+  }, [refresh]);
+
   const signOut = useCallback(() => {
     backendSignOut();
     refresh();
@@ -88,10 +108,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo(
     () => ({
-      user, subscription, loading, signIn, signUp, signOut,
+      user, subscription, loading, signIn, signUp, signOut, startDemo,
       updateProfile, claimHandle, changeHandle, refresh,
     }),
-    [user, subscription, loading, signIn, signUp, signOut,
+    [user, subscription, loading, signIn, signUp, signOut, startDemo,
      updateProfile, claimHandle, changeHandle, refresh],
   );
 

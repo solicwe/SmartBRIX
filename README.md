@@ -16,6 +16,14 @@ npm run dev
 
 The dev server runs on http://localhost:8080.
 
+## Demo for a presentation
+
+On the sign-in screen, tap "ทดลองใช้ทันที (ฟาร์มสาธิต)". It signs in to a demo account
+(`demo@smartbrix.app`) with a seeded farm, without typing anything. The home screen then has a
+banner, "ดูฟีเจอร์ทั้งหมด", that opens the feature list (`src/screens/ShowcaseScreen.tsx`; also
+in Profile). Each row says whether the feature works now, runs in simulated mode, or waits for the
+ESP32 controller, and tapping a row opens that screen.
+
 ## Scripts
 
 | Command | What it does |
@@ -81,9 +89,7 @@ reload. A new account starts with a demo farm of 5 pots.
   demo values until an ESP32 reports real ones.
 - QR codes: a pot sticker holds `smartbrix:pot:<pot id>`, a device sticker holds its code.
 - Plans: Free allows 5 pots; Pro removes the limit.
-
-Crop pictures are real photos from the Fruits-360 dataset, MIT License; see
-`public/crops/CREDITS.md`.
+- Recipe Studio: recipes you create or edit are saved per account in the browser.
 
 ## Project layout
 
@@ -109,6 +115,8 @@ If `MQTT_BROKER_URL` is not set on the function, it logs the payload and returns
 so the UI still works while you are developing. Commands: `water_all`, `misting`, `fan`,
 `apply_recipe` and `restart`. After changing the function, deploy it again with
 `supabase functions deploy iot-command`; until then the deployed copy rejects `restart`.
+If the function cannot be reached at all, the app records the command on the device and shows it
+as simulated, so a demo does not stop on a network error.
 
 ## Deploying
 

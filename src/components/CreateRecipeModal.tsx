@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { X, DollarSign, Sparkles, Check } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import CropMark from '@/components/CropMark';
+import { CROPS } from '@/lib/crops';
 
 interface Recipe {
   name: string;
@@ -20,7 +22,7 @@ interface CreateRecipeModalProps {
   editRecipe?: Recipe | null;
 }
 
-const emojiOptions = ['melon', 'tomato', 'strawberry', 'grape', 'watermelon', '', '', '', '', ''];
+const emojiOptions = CROPS.map((c) => c.id);
 
 const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipeModalProps) => {
   const [name, setName] = useState('');
@@ -114,13 +116,14 @@ const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipe
                 <button
                   key={e}
                   onClick={() => setEmoji(e)}
+                  aria-label={e}
                   className={`w-12 h-12 rounded-xl text-2xl flex items-center justify-center transition-all ${
                     emoji === e
                       ? 'bg-primary/20 border-2 border-primary scale-110'
                       : 'bg-muted hover:bg-muted/80'
                   }`}
                 >
-                  {e}
+                  <CropMark crop={e} size="md" />
                 </button>
               ))}
             </div>

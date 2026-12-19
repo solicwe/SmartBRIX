@@ -23,6 +23,7 @@ interface HomeScreenProps {
   onNavigateToBrixRecord?: () => void;
   onNavigateToDevices?: () => void;
   onNavigateToPlans?: () => void;
+  onNavigateToShowcase?: () => void;
 }
 
 const HomeScreen = ({
@@ -36,6 +37,7 @@ const HomeScreen = ({
   onNavigateToBrixRecord,
   onNavigateToDevices,
   onNavigateToPlans,
+  onNavigateToShowcase,
 }: HomeScreenProps) => {
   const { farm } = useFarm();
   const alerts = deriveAlerts(farm).map((a) => ({ ...a, time: 'ตอนนี้' }));
@@ -73,6 +75,17 @@ const HomeScreen = ({
         handle={handle}
         onNavigateToPot={onNavigateToPot}
       />
+      {onNavigateToShowcase && (
+        <section className="px-5 pb-2">
+          <button
+            onClick={onNavigateToShowcase}
+            className="w-full rounded-2xl p-4 text-left text-white bg-gradient-to-r from-primary to-accent shadow-soft-md active:scale-[0.99] transition-transform"
+          >
+            <span className="block text-sm opacity-90">🌱 SmartBrix ทำอะไรได้บ้าง</span>
+            <span className="block text-lg font-bold">ดูฟีเจอร์ทั้งหมด แล้วกดลองได้ทันที</span>
+          </button>
+        </section>
+      )}
       <AlertCarousel
         alerts={alerts}
         onAlertClick={handleAlertClick}

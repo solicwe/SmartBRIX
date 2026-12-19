@@ -9,7 +9,7 @@ import { fieldErrors, signInSchema, signUpSchema } from '@/lib/backend/schemas';
 type Mode = 'signin' | 'signup';
 
 const AuthScreen = () => {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, startDemo } = useAuth();
   const [mode, setMode] = useState<Mode>('signin');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -153,6 +153,25 @@ const AuthScreen = () => {
             {mode === 'signin' ? 'เข้าสู่ระบบ' : 'สร้างบัญชี'}
           </button>
         </form>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await startDemo();
+              toast.success('เข้าสู่ฟาร์มสาธิตแล้ว');
+            } catch {
+              setErrors({ form: 'เปิดฟาร์มสาธิตไม่สำเร็จ กรุณาลองใหม่' });
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="w-full mt-3 py-3.5 rounded-xl border-2 border-primary text-primary font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+        >
+          🚀 ทดลองใช้ทันที (ฟาร์มสาธิต)
+        </button>
 
         <p className="text-xs text-muted-foreground text-center mt-6 leading-relaxed">
           บัญชีนี้เก็บอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น

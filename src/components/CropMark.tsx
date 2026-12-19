@@ -1,4 +1,3 @@
-import { Leaf } from 'lucide-react';
 import { cropById, cropByName, type Crop } from '@/lib/crops';
 
 type Size = 'xs' | 'sm' | 'md' | 'lg';
@@ -18,27 +17,11 @@ const SIZES: Record<Size, string> = {
   lg: 'w-16 h-16 rounded-xl',
 };
 
-const ICON: Record<Size, string> = { xs: 'w-3 h-3', sm: 'w-4 h-4', md: 'w-5 h-5', lg: 'w-7 h-7' };
+const EMOJI: Record<Size, string> = { xs: 'text-sm', sm: 'text-base', md: 'text-2xl', lg: 'text-4xl' };
 
-/**
- * The picture for a crop: a real photo of the fruit when we have one, and a
- * plain leaf on the crop's colour otherwise.
- */
+/** The crop's emoji on the crop's colour. */
 const CropMark = ({ crop, name, size = 'md', className = '' }: CropMarkProps) => {
   const meta: Crop = crop ? cropById(crop) : cropByName(name);
-
-  if (meta.photo) {
-    return (
-      <img
-        src={`${import.meta.env.BASE_URL}crops/${meta.id}.jpg`}
-        alt={meta.name}
-        title={meta.name}
-        loading="lazy"
-        draggable={false}
-        className={`inline-block shrink-0 object-contain bg-white p-0.5 ring-1 ring-black/5 select-none ${SIZES[size]} ${className}`}
-      />
-    );
-  }
 
   return (
     <span
@@ -52,7 +35,7 @@ const CropMark = ({ crop, name, size = 'md', className = '' }: CropMarkProps) =>
       role="img"
       aria-label={meta.name}
     >
-      <Leaf className={ICON[size]} />
+      <span className={`leading-none ${EMOJI[size]}`}>{meta.emoji}</span>
     </span>
   );
 };
