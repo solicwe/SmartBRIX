@@ -1,32 +1,46 @@
 # SmartBrix
 
-A smart-farm web app that helps growers produce crops with **consistent flavour**. You log sweetness
-(Brix), get a grade forecast before harvest, change the growing recipe per pot, send commands to pumps,
-misters and fans, and sell recipes that work to other growers in a marketplace.
+[![Deploy to GitHub Pages](https://github.com/solicwe/SmartBRIX/actions/workflows/deploy.yml/badge.svg)](https://github.com/solicwe/SmartBRIX/actions/workflows/deploy.yml)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Tests](https://img.shields.io/badge/Vitest-60%20tests-6E9F18?logo=vitest&logoColor=white)
+
+A prototype smart-farm web app for growers who want to produce crops with more predictable flavour. You log
+sweetness (Brix), get a grade forecast before harvest, change the growing recipe per pot, send commands to
+pumps, misters and fans, and sell recipes that work to other growers in a marketplace.
+
+It was built by a team of five for Thammasat Startup 2026 (Thai Possible to Global Business), where the team took part as a participating team. This repository is the
+working prototype behind the pitch: everything marked "Works" below runs in the browser, and the parts that
+need hardware are labelled as simulated or not built.
 
 **Live demo:** https://solicwe.github.io/SmartBRIX/ (tap "Try it now (demo farm)" on the sign-in screen).
 The interface is in Thai.
 
 <p>
-  <img src="docs/screenshots/01-home.jpg" width="19%" alt="Home" />
-  <img src="docs/screenshots/03-pot.jpg" width="19%" alt="Pot detail" />
-  <img src="docs/screenshots/04-market.jpg" width="19%" alt="Recipe market" />
-  <img src="docs/screenshots/06-seller.jpg" width="19%" alt="Seller centre" />
-  <img src="docs/screenshots/07-devices.jpg" width="19%" alt="Devices" />
+  <img src="docs/screenshots/03-pot.jpg" width="32%" alt="Pot detail with Brix forecast" />
+  <img src="docs/screenshots/04-market.jpg" width="32%" alt="Recipe market" />
+  <img src="docs/screenshots/06-seller.jpg" width="32%" alt="Seller centre" />
 </p>
 
-## Pain points
+## What I built and decided
 
-| Who | Problem |
-|---|---|
-| Thai growers | Good yield, but flavour is inconsistent and depends on the weather. |
-| | Quality cannot be predicted before harvest, so better prices are missed. |
-| | Water and fertiliser are used by trial and error, which raises cost and waste. |
-| Restaurants and domestic buyers | Ingredient quality varies, so taste is hard to control and menus need adjusting for every lot. |
-| | No quality data in advance, such as sweetness and texture. |
-| Premium and overseas buyers | They doubt the consistency of Thai produce, and QC after harvest is expensive. |
+- **Stack:** React 18, TypeScript, Vite, Tailwind with shadcn/ui, Recharts. Capacitor config is included for
+  mobile builds.
+- **No backend for user data:** accounts, farm data, shops, orders, chats and reviews live in the browser's
+  `localStorage` behind a small storage layer (`src/lib/backend/`). This keeps the demo free to host and lets
+  anyone try every flow without signing up anywhere.
+- **Accounts:** passwords are hashed with PBKDF2, and sign-in locks for 15 minutes after 5 failed tries.
+  The demo account uses a random per-browser password, not a shared one.
+- **Marketplace:** seller shops, recipe listings, search and sort, buyer-only reviews (one per buyer), a cart
+  with promo codes, chat with the seller, and a seller centre with revenue, sales and views. Payment is a
+  test card only; the sample shops are labelled as made-up data.
+- **Device commands:** an edge function (`supabase/functions/iot-command`) accepts water, mist, fan and
+  restart commands. Without an MQTT broker it runs in a clearly marked simulated mode.
+- **Quality:** 60 Vitest tests cover the farm model, accounts, orders and the marketplace. Every push to
+  `main` builds the app and deploys it to GitHub Pages through GitHub Actions.
 
-## How SmartBrix answers
+## How SmartBrix answers the problem
 
 | Problem | What the app does | Status |
 |---|---|---|
@@ -40,14 +54,23 @@ The interface is in Thai.
 
 The in-app overview of every feature is under Home > "See all features".
 
-<p>
-  <img src="docs/screenshots/02-features.jpg" width="24%" alt="Feature list" />
-  <img src="docs/screenshots/05-recipe.jpg" width="24%" alt="Recipe detail" />
-</p>
-
 > Farm data, the market, chats and reviews are stored in the user's browser (there is no shared server yet).
 > The sample shops in the market are made-up data and send one clearly labelled automatic reply to a chat.
 > Device battery and signal values are sample data until an ESP32 reports real ones.
+
+<details>
+<summary>Who has the problem</summary>
+
+| Who | Problem |
+|---|---|
+| Thai growers | Good yield, but flavour is inconsistent and depends on the weather. |
+| | Quality cannot be predicted before harvest, so better prices are missed. |
+| | Water and fertiliser are used by trial and error, which raises cost and waste. |
+| Restaurants and domestic buyers | Ingredient quality varies, so taste is hard to control and menus need adjusting for every lot. |
+| | No quality data in advance, such as sweetness and texture. |
+| Premium and overseas buyers | They doubt the consistency of Thai produce, and QC after harvest is expensive. |
+
+</details>
 
 ## Requirements
 
