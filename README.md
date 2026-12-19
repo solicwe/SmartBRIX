@@ -10,7 +10,7 @@ A prototype smart-farm web app for growers who want to produce crops with more p
 sweetness (Brix), get a grade forecast before harvest, change the growing recipe per pot, send commands to
 pumps, misters and fans, and sell recipes that work to other growers in a marketplace.
 
-It was built as a team competition project. This repository is the
+It was built by a team of five for Thammasat Startup 2026 (Thai Possible to Global Business), where the team took part as a participating team. This repository is the
 working prototype behind the pitch: everything marked "Works" below runs in the browser, and the parts that
 need hardware are labelled as simulated or not built.
 
