@@ -53,7 +53,7 @@ const App = () => (
       <AuthProvider>
         <NotificationProvider>
           <Toaster />
-          <Sonner />
+          <Sonner position="top-center" />
           <Gate />
         </NotificationProvider>
       </AuthProvider>

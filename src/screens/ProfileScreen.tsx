@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, Bell, Shield, HelpCircle, LogOut, Volume2, Smartphone, User, Check, Crown, Edit3, Receipt } from 'lucide-react';
+import { LayoutGrid, ChevronRight, Bell, Shield, HelpCircle, LogOut, Volume2, Smartphone, User, Check, Crown, Edit3, Receipt } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import SubscriptionModal from '@/components/SubscriptionModal';
@@ -196,7 +196,7 @@ const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices, onNavigateToSh
             className="w-full flex items-center justify-between p-4 border-b border-border hover:bg-muted/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <span className="w-5 text-center" aria-hidden>🌱</span>
+              <LayoutGrid className="w-5 h-5 text-primary" />
               <span className="font-medium text-foreground">ฟีเจอร์ทั้งหมดของ SmartBrix</span>
             </div>
             <ChevronRight className="w-5 h-5 text-muted-foreground" />

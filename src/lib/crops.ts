@@ -23,7 +23,7 @@ export const CROPS: Crop[] = [
 
 const FALLBACK: Crop = {
   id: 'other',
-  emoji: '🌱',
+  emoji: '',
   name: 'อื่นๆ',
   code: 'GN',
   tint: '150 8% 45%',

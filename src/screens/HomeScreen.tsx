@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { useFarm } from '@/hooks/useFarm';
 import { deriveAlerts, statusCounts } from '@/lib/backend/farm';
 import AssistantPanel from '@/components/AssistantPanel';
-import { Calculator, Leaf, Bell, TrendingUp, BarChart3, Bug, CloudRain, DollarSign, Cpu, TestTube, FileText } from 'lucide-react';
+import { Calculator, Sparkles, Leaf, Bell, TrendingUp, BarChart3, Bug, CloudRain, DollarSign, Cpu, TestTube, FileText } from 'lucide-react';
 
 interface HomeScreenProps {
   handle: string;
@@ -81,7 +81,7 @@ const HomeScreen = ({
             onClick={onNavigateToShowcase}
             className="w-full rounded-2xl p-4 text-left text-white bg-gradient-to-r from-primary to-accent shadow-soft-md active:scale-[0.99] transition-transform"
           >
-            <span className="block text-sm opacity-90">🌱 SmartBrix ทำอะไรได้บ้าง</span>
+            <span className="flex items-center gap-1.5 text-sm opacity-90"><Sparkles className="w-4 h-4" /> SmartBrix ทำอะไรได้บ้าง</span>
             <span className="block text-lg font-bold">ดูฟีเจอร์ทั้งหมด แล้วกดลองได้ทันที</span>
           </button>
         </section>

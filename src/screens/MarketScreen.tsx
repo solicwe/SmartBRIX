@@ -1,201 +1,259 @@
 import { useState } from 'react';
-import { Search, Star, ShoppingCart, Filter, Zap, Heart, ChevronRight, Check } from 'lucide-react';
-import RecipeDetailModal from '@/components/RecipeDetailModal';
-import CartModal from '@/components/CartModal';
+import { ArrowUpDown, BadgeCheck, Check, Heart, PackageOpen, Search, ShoppingCart, X } from 'lucide-react';
 import { toast } from 'sonner';
+import CartModal from '@/components/CartModal';
+import ListingCard, { type BuyState } from '@/components/market/ListingCard';
+import ListingDetail from '@/components/market/ListingDetail';
+import ShopSheet from '@/components/market/ShopSheet';
+import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { read, write } from '@/lib/backend/store';
-import { useAuth } from '@/hooks/useAuth';
-import CropMark from '@/components/CropMark';
-
-interface Recipe {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  originalPrice?: number;
-  rating: number;
-  reviews: number;
-  crop: string;
-  sold: number;
-  isPopular?: boolean;
-  isNew?: boolean;
-  discount?: number;
-  seller: string;
-  location: string;
-}
-
-const recipes: Recipe[] = [
-  { id: '1', name: 'สูตรเมลอนหวานจัด Pro', description: 'เพิ่มความหวานด้วยการควบคุมรอบน้ำและ Stress สำหรับเมลอนพรีเมียม', price: 149, originalPrice: 299, rating: 4.9, reviews: 1248, crop: 'melon', sold: 3420, isPopular: true, discount: 50, seller: 'FarmTech Pro', location: 'นครปฐม' },
-  { id: '2', name: 'สูตรเร่งโต เก็บเกี่ยวไว', description: 'รอบการเจริญเติบโตที่ปรับมาสำหรับการเก็บเกี่ยวรวดเร็ว', price: 99, rating: 4.6, reviews: 892, crop: 'other', sold: 2156, seller: 'สวนคุณลุง', location: 'ราชบุรี' },
-  { id: '3', name: 'มะเขือเทศเชอร์รี่ หวานกรอบ', description: 'สมดุลสำหรับมะเขือเทศเชอร์รี่ที่สมบูรณ์แบบพร้อมความหวาน', price: 129, rating: 4.9, reviews: 2567, crop: 'tomato', sold: 5890, isPopular: true, seller: 'OrchardLab', location: 'เชียงใหม่' },
-  { id: '4', name: 'สตรอเบอร์รี่ รสเข้มข้น', description: 'เพิ่มรสชาติสตรอเบอร์รี่ด้วยแสงและรอบน้ำที่เหมาะสม', price: 199, rating: 4.8, reviews: 756, crop: 'strawberry', sold: 1890, isNew: true, seller: 'Berry Master', location: 'เชียงราย' },
-  { id: '5', name: 'แตงโม ผลใหญ่ หวานฉ่ำ', description: 'พัฒนาผลขนาดใหญ่พร้อมรักษาระดับความหวาน', price: 159, originalPrice: 199, rating: 4.7, reviews: 1456, crop: 'watermelon', sold: 3210, discount: 20, seller: 'สวนน้ำดี', location: 'ขอนแก่น' },
-  { id: '6', name: 'องุ่น Wine-Grade Premium', description: 'สูตรระดับพรีเมียมสำหรับองุ่นคุณภาพสูง', price: 299, rating: 4.9, reviews: 678, crop: 'grape', sold: 890, isPopular: true, seller: 'GrapeKing', location: 'นครราชสีมา' },
-];
-
-const categories = [
-  { id: 'all', name: 'ทั้งหมด', icon: 'other' },
-  { id: 'melon', name: 'เมลอน', icon: 'melon' },
-  { id: 'tomato', name: 'มะเขือเทศ', icon: 'tomato' },
-  { id: 'berry', name: 'เบอร์รี่', icon: 'strawberry' },
-];
+import { cropById } from '@/lib/crops';
+import {
+  allShops,
+  isFollowing,
+  publicListings,
+  searchListings,
+  shopById,
+  shopOf,
+  shopStats,
+  SORT_LABEL,
+  toggleFollow,
+  type Listing,
+  type SortKey,
+} from '@/lib/backend/market';
 
 const MarketScreen = () => {
   const { user } = useAuth();
-  const { items: cart, count, owned, add, setQty, remove } = useCart();
-  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const { items: cart, count, owned, add, remove } = useCart();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState<SortKey>('popular');
   const [showCart, setShowCart] = useState(false);
+  const [openListing, setOpenListing] = useState<Listing | null>(null);
+  const [openShop, setOpenShop] = useState<string | null>(null);
+  // Market data lives in storage; bump this after a change to read it again.
+  const [, setTick] = useState(0);
+  const refresh = () => setTick((t) => t + 1);
 
   // Favourites are per account and outlive the tab, same as the cart.
   const favouritesKey = `favourites.${user?.id ?? 'anon'}`;
-  const [favorites, setFavorites] = useState<string[]>(() => read<string[]>(favouritesKey, []));
+  const [favourites, setFavourites] = useState<string[]>(() => read<string[]>(favouritesKey, []));
+  const myShop = user ? shopOf(user.id) : undefined;
 
-  const filteredRecipes = recipes.filter(recipe => {
-    const matchesSearch = recipe.name.toLowerCase().includes(searchQuery.toLowerCase());
-    if (activeFilter === 'all') return matchesSearch;
-    if (activeFilter === 'melon') return matchesSearch && (recipe.crop === 'melon' || recipe.crop === 'watermelon');
-    if (activeFilter === 'tomato') return matchesSearch && recipe.crop === 'tomato';
-    if (activeFilter === 'berry') return matchesSearch && (recipe.crop === 'strawberry' || recipe.crop === 'grape');
-    return matchesSearch;
-  });
+  const listings = publicListings();
+  const crops = [...new Set(listings.map((l) => l.crop))];
+  const only = filter === 'fav' ? new Set(favourites) : filter === 'owned' ? owned : undefined;
+  const results = searchListings(listings, { query, crop: only || filter === 'all' ? 'all' : filter, only, sort });
+  const shops = allShops()
+    .filter((s) => shopStats(s.id).products > 0)
+    .sort((a, b) => shopStats(b.id).sold - shopStats(a.id).sold);
 
-  const toggleFavorite = (recipeId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const next = favorites.includes(recipeId)
-      ? favorites.filter((id) => id !== recipeId)
-      : [...favorites, recipeId];
-    setFavorites(next);
+  const buyState = (l: Listing): BuyState => {
+    if (myShop && l.shopId === myShop.id) return 'mine';
+    if (owned.has(l.id)) return 'owned';
+    if (cart.some((i) => i.id === l.id)) return 'in-cart';
+    return 'buy';
+  };
+
+  const toggleFavourite = (id: string) => {
+    const was = favourites.includes(id);
+    const next = was ? favourites.filter((x) => x !== id) : [...favourites, id];
+    setFavourites(next);
     write(favouritesKey, next);
-    toast.success(favorites.includes(recipeId) ? 'ลบออกจากรายการโปรด' : 'เพิ่มในรายการโปรด');
+    toast.success(was ? 'เอาออกจากรายการถูกใจแล้ว' : 'เพิ่มในรายการถูกใจแล้ว');
   };
 
-  const addToCart = (recipe: Recipe, e: React.MouseEvent) => {
-    e.stopPropagation();
-
-    if (owned.has(recipe.id)) {
-      toast.info('คุณซื้อสูตรนี้ไปแล้ว', { description: 'ดูได้ในประวัติการสั่งซื้อ' });
-      return;
-    }
-
-    add({ id: recipe.id, name: recipe.name, crop: recipe.crop, price: recipe.price });
-    toast.success(`เพิ่ม "${recipe.name}" ลงตะกร้าแล้ว`);
+  const addToCart = (l: Listing) => {
+    const state = buyState(l);
+    if (state === 'mine') return toast.info('นี่คือสูตรของร้านคุณ ซื้อเองไม่ได้');
+    if (state === 'owned') return toast.info('คุณซื้อสูตรนี้แล้ว', { description: 'เปิดสูตรเพื่อใช้กับกระถาง' });
+    if (state === 'in-cart') return toast.info('สูตรนี้อยู่ในตะกร้าแล้ว');
+    add({ id: l.id, name: l.name, crop: l.crop, price: l.price });
+    toast.success(`เพิ่ม "${l.name}" ลงตะกร้าแล้ว`);
   };
 
-  const removeItem = (id: string) => {
-    remove(id);
-    toast.success('ลบออกจากตะกร้าแล้ว');
+  const buyNow = (l: Listing) => {
+    if (buyState(l) === 'buy') add({ id: l.id, name: l.name, crop: l.crop, price: l.price });
+    setOpenListing(null);
+    setShowCart(true);
   };
 
-  const formatNumber = (num: number) => num >= 1000 ? `${(num / 1000).toFixed(1)}k` : num.toString();
+  const follow = (shopId: string) => {
+    if (!user) return;
+    const now = toggleFollow(user.id, shopId);
+    toast.success(now ? 'ติดตามร้านแล้ว' : 'เลิกติดตามร้านแล้ว');
+    refresh();
+  };
+
+  const chips: { id: string; label: string; icon?: 'heart' | 'check'; emoji?: string }[] = [
+    { id: 'all', label: 'ทั้งหมด' },
+    { id: 'fav', icon: 'heart', label: `ถูกใจ (${favourites.length})` },
+    { id: 'owned', icon: 'check', label: `ซื้อแล้ว (${owned.size})` },
+    ...crops.map((c) => ({ id: c, emoji: cropById(c).emoji, label: cropById(c).name })),
+  ];
 
   return (
     <div className="flex flex-col min-h-screen pb-24 bg-background">
-      {/* Header */}
       <header className="sticky top-0 z-30 bg-gradient-to-r from-primary to-accent px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <input
-              type="text"
-              placeholder="ค้นหาสูตรปลูก..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white text-foreground placeholder:text-muted-foreground focus:outline-none shadow-sm"
+              type="search"
+              placeholder="ค้นหาสูตร ร้าน หรือพืช..."
+              aria-label="ค้นหาสูตรปลูก"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full pl-10 pr-9 py-2.5 rounded-lg bg-white text-foreground placeholder:text-muted-foreground focus:outline-none shadow-sm"
             />
+            {query && (
+              <button onClick={() => setQuery('')} aria-label="ล้างคำค้นหา" className="absolute right-2 top-1/2 -translate-y-1/2 p-1">
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            )}
           </div>
-          <button onClick={() => setShowCart(true)} className="relative p-2 rounded-lg bg-white/20 text-white">
+          <button onClick={() => setShowCart(true)} aria-label={`ตะกร้า ${count} รายการ`} className="relative p-2 rounded-lg bg-white/20 text-white">
             <ShoppingCart className="w-5 h-5" />
             {count > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-alert text-white text-xs flex items-center justify-center font-bold">
-                {count}
-              </span>
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-alert text-white text-xs flex items-center justify-center font-bold">{count}</span>
             )}
           </button>
         </div>
       </header>
 
-      {/* Category Chips */}
+      {/* Shops */}
+      {!query && filter === 'all' && (
+        <section className="pt-3">
+          <h2 className="px-4 mb-2 text-sm font-semibold text-foreground">ร้านแนะนำ</h2>
+          <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-1">
+            {shops.map((s) => (
+              <button key={s.id} onClick={() => setOpenShop(s.id)} className="w-20 shrink-0 text-center">
+                <div className={`w-14 h-14 mx-auto rounded-full bg-card shadow-soft-sm flex items-center justify-center text-3xl ${s.id === myShop?.id ? 'ring-2 ring-primary' : ''}`}>{s.logo}</div>
+                <p className="mt-1 text-[11px] text-foreground line-clamp-1">{s.id === myShop?.id ? 'ร้านของฉัน' : s.name}</p>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Filters */}
       <div className="px-4 py-3 flex gap-2 overflow-x-auto hide-scrollbar">
-        {categories.map(cat => (
+        {chips.map((c) => (
           <button
-            key={cat.id}
-            onClick={() => setActiveFilter(cat.id)}
-            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
-              activeFilter === cat.id ? 'bg-primary text-primary-foreground shadow-md' : 'bg-card border border-border text-foreground hover:bg-muted'
+            key={c.id}
+            onClick={() => setFilter(c.id)}
+            aria-pressed={filter === c.id}
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
+              filter === c.id ? 'bg-primary text-primary-foreground shadow-md' : 'bg-card border border-border text-foreground hover:bg-muted'
             }`}
           >
-            <span>{cat.name}</span>
+            {c.icon === 'heart' && <Heart className="w-4 h-4 inline -mt-0.5 mr-1.5" />}
+            {c.icon === 'check' && <Check className="w-4 h-4 inline -mt-0.5 mr-1.5" />}
+            {c.emoji && <span className="mr-1.5">{c.emoji}</span>}
+            {c.label}
           </button>
         ))}
       </div>
 
-      {/* Recipe Grid */}
+      <div className="px-4 pb-2 flex items-center justify-between">
+        <p className="text-xs text-muted-foreground">พบ {results.length} สูตร</p>
+        <label className="flex items-center gap-1.5 text-xs text-foreground">
+          <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground" />
+          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="เรียงตาม" className="bg-transparent font-medium focus:outline-none">
+            {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+              <option key={k} value={k}>
+                {SORT_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       <section className="px-3 py-1">
-        <div className="grid grid-cols-2 gap-2">
-          {filteredRecipes.map((recipe, index) => (
-            // Not a <button> because the favourite and cart buttons sit inside it
-            <div
-              key={recipe.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => setSelectedRecipe(recipe)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelectedRecipe(recipe);
-                }
-              }}
-              className="bg-card rounded-xl overflow-hidden shadow-soft-sm hover:shadow-soft-md transition-all text-left animate-fade-in border border-border/50 cursor-pointer"
-              style={{ animationDelay: `${index * 30}ms` }}
-            >
-              <div className="relative aspect-square bg-gradient-to-br from-primary/10 to-accent/10 flex items-center justify-center">
-                <CropMark crop={recipe.crop} size="lg" />
-                <div className="absolute top-2 left-2 flex flex-col gap-1">
-                  {recipe.discount && <span className="px-1.5 py-0.5 bg-alert text-white text-[10px] font-bold rounded">-{recipe.discount}%</span>}
-                  {recipe.isPopular && <span className="px-1.5 py-0.5 bg-accent text-white text-[10px] font-bold rounded flex items-center gap-0.5"><Zap className="w-2.5 h-2.5" /> ขายดี</span>}
-                </div>
-                <button onClick={(e) => toggleFavorite(recipe.id, e)} className="absolute top-2 right-2 p-1.5 rounded-full bg-white/80 hover:bg-white transition-colors">
-                  <Heart className={`w-4 h-4 ${favorites.includes(recipe.id) ? 'fill-alert text-alert' : 'text-muted-foreground'}`} />
-                </button>
-                <button
-                  onClick={(e) => addToCart(recipe, e)}
-                  aria-label={owned.has(recipe.id) ? 'ซื้อแล้ว' : 'เพิ่มลงตะกร้า'}
-                  className={`absolute bottom-2 right-2 p-2 rounded-full text-white transition-colors ${
-                    owned.has(recipe.id) ? 'bg-muted-foreground' : 'bg-primary hover:bg-primary/90'
-                  }`}
-                >
-                  {owned.has(recipe.id) ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
-                </button>
-              </div>
-              <div className="p-2.5">
-                <h3 className="font-medium text-foreground text-sm line-clamp-2 leading-tight mb-1.5 min-h-[2.5rem]">{recipe.name}</h3>
-                <div className="flex items-baseline gap-1.5 mb-1.5">
-                  <span className="text-alert font-bold text-lg">฿{recipe.price}</span>
-                  {recipe.originalPrice && <span className="text-xs text-muted-foreground line-through">฿{recipe.originalPrice}</span>}
-                </div>
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                    <span>{recipe.rating}</span>
-                  </div>
-                  <span>ขายแล้ว {formatNumber(recipe.sold)}</span>
-                </div>
-              </div>
+        {results.length === 0 ? (
+          <div className="text-center py-14 px-6">
+            <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+              {filter === 'fav' ? <Heart className="w-7 h-7" /> : filter === 'owned' ? <PackageOpen className="w-7 h-7" /> : <Search className="w-7 h-7" />}
             </div>
-          ))}
-        </div>
+            <p className="font-medium text-foreground">
+              {filter === 'fav' ? 'ยังไม่มีสูตรที่ถูกใจ' : filter === 'owned' ? 'ยังไม่ได้ซื้อสูตร' : 'ไม่พบสูตรที่ค้นหา'}
+            </p>
+            <button
+              onClick={() => {
+                setQuery('');
+                setFilter('all');
+              }}
+              className="mt-3 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium"
+            >
+              ดูสูตรทั้งหมด
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {results.map(({ listing, stats }) => (
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                stats={stats}
+                shop={shopById(listing.shopId)}
+                favourite={favourites.includes(listing.id)}
+                buyState={buyState(listing)}
+                onOpen={() => setOpenListing(listing)}
+                onFavourite={() => toggleFavourite(listing.id)}
+                onAdd={() => addToCart(listing)}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {selectedRecipe && <RecipeDetailModal isOpen={!!selectedRecipe} onClose={() => setSelectedRecipe(null)} recipe={selectedRecipe} />}
+      {openShop && (
+        <ShopSheet
+          shopId={openShop}
+          following={!!user && isFollowing(user.id, openShop)}
+          isFavourite={(id) => favourites.includes(id)}
+          buyState={buyState}
+          onClose={() => setOpenShop(null)}
+          onFollow={() => follow(openShop)}
+          onOpenListing={(l) => {
+            setOpenShop(null);
+            setOpenListing(l);
+          }}
+          onFavourite={toggleFavourite}
+          onAdd={addToCart}
+        />
+      )}
+
+      {openListing && (
+        <ListingDetail
+          listing={openListing}
+          favourite={favourites.includes(openListing.id)}
+          following={!!user && isFollowing(user.id, openListing.shopId)}
+          buyState={buyState(openListing)}
+          onClose={() => setOpenListing(null)}
+          onFavourite={() => toggleFavourite(openListing.id)}
+          onFollow={() => follow(openListing.shopId)}
+          onAdd={() => addToCart(openListing)}
+          onBuyNow={() => buyNow(openListing)}
+          onOpenShop={() => {
+            const id = openListing.shopId;
+            setOpenListing(null);
+            setOpenShop(id);
+          }}
+          onOpenListing={setOpenListing}
+          onChanged={refresh}
+        />
+      )}
+
       <CartModal
         isOpen={showCart}
         onClose={() => setShowCart(false)}
         items={cart}
-        onUpdateQuantity={setQty}
-        onRemoveItem={removeItem}
+        onRemoveItem={(id) => {
+          remove(id);
+          toast.success('ลบออกจากตะกร้าแล้ว');
+        }}
       />
     </div>
   );

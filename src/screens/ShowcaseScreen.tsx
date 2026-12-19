@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bell, BatteryMedium, CalendarDays, ChevronRight, CloudSun, Crown, Droplet, Droplets, FileText, FlaskConical, LayoutGrid, MessageSquare, Mic, Radio, Satellite, ScanLine, ShieldCheck, ShoppingCart, Store, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
 
 // Where a feature lives, so the tour can open it.
 export type ShowcaseTarget =
@@ -9,7 +9,9 @@ export type ShowcaseTarget =
 type Status = 'ready' | 'simulated' | 'hardware';
 
 interface Feature {
-  emoji: string;
+  // A fruit emoji when the feature is about a fruit, otherwise an icon.
+  emoji?: string;
+  icon?: LucideIcon;
   name: string;
   detail: string;
   status: Status;
@@ -27,53 +29,53 @@ const SECTIONS: Array<{ title: string; features: Feature[] }> = [
   {
     title: 'ดูแลสวนรายวัน',
     features: [
-      { emoji: '📊', name: 'แดชบอร์ดอัจฉริยะ', detail: 'สถานะทุกกระถาง ปกติ/Stress/พร้อมเก็บ แจ้งเตือนด่วน สรุปวันนี้', status: 'ready', target: 'home' },
-      { emoji: '🪴', name: 'จัดโซนและกระถาง', detail: 'เพิ่ม/ลบ/เปลี่ยนชื่อ ลากเรียง จัดกลุ่มโซน ผูกอุปกรณ์หลายตัว', status: 'ready', target: 'pots' },
+      { icon: BarChart3, name: 'แดชบอร์ดอัจฉริยะ', detail: 'สถานะทุกกระถาง ปกติ/Stress/พร้อมเก็บ แจ้งเตือนด่วน สรุปวันนี้', status: 'ready', target: 'home' },
+      { icon: LayoutGrid, name: 'จัดโซนและกระถาง', detail: 'เพิ่ม/ลบ/เปลี่ยนชื่อ ลากเรียง จัดกลุ่มโซน ผูกอุปกรณ์หลายตัว', status: 'ready', target: 'pots' },
       { emoji: '🍈', name: 'หน้ารายละเอียดกระถาง', detail: 'Stress gauge, Timeline, ตารางดูแล, ค่า Brix และเกรด', status: 'ready', target: 'pot' },
-      { emoji: '🔔', name: 'แจ้งเตือนเชิงรุก', detail: 'ดินแห้ง อุณหภูมิสูง พร้อมเก็บเกี่ยว อุปกรณ์ออฟไลน์/แบตต่ำ กดรดน้ำจากการแจ้งเตือนได้', status: 'ready', target: 'alerts' },
+      { icon: Bell, name: 'แจ้งเตือนเชิงรุก', detail: 'ดินแห้ง อุณหภูมิสูง พร้อมเก็บเกี่ยว อุปกรณ์ออฟไลน์/แบตต่ำ กดรดน้ำจากการแจ้งเตือนได้', status: 'ready', target: 'alerts' },
     ],
   },
   {
     title: 'ความหวานและสูตรปลูก',
     features: [
-      { emoji: '🍯', name: 'บันทึกค่า Brix', detail: 'กรอกค่าจาก Refractometer กราฟแนวโน้ม เกรด A+ ถึง C และคาดการณ์วันถึงเป้า', status: 'ready', target: 'brix-record' },
-      { emoji: '🧪', name: 'เปลี่ยนสูตรปลูก', detail: 'เลือกสูตรเร่งหวาน/เร่งโต/สมดุล เห็นเกรดที่คาดไว้ก่อนกดใช้', status: 'ready', target: 'pot' },
-      { emoji: '🧑‍🍳', name: 'Recipe Studio', detail: 'สร้างสูตรของตัวเอง ตั้งค่า Brix/Stress/ความชื้น ตั้งราคา เปิดขาย', status: 'ready', target: 'create' },
-      { emoji: '🛒', name: 'ตลาดสูตรปลูก', detail: 'ค้นหา ตะกร้าหลายรายการ ชำระเงิน ประวัติคำสั่งซื้อ', status: 'ready', note: 'ชำระเงินแบบทดสอบ ไม่ตัดเงินจริง', target: 'market' },
+      { icon: Droplet, name: 'บันทึกค่า Brix', detail: 'กรอกค่าจาก Refractometer กราฟแนวโน้ม เกรด A+ ถึง C และคาดการณ์วันถึงเป้า', status: 'ready', target: 'brix-record' },
+      { icon: FlaskConical, name: 'เปลี่ยนสูตรปลูก', detail: 'เลือกสูตรเร่งหวาน/เร่งโต/สมดุล เห็นเกรดที่คาดไว้ก่อนกดใช้', status: 'ready', target: 'pot' },
+      { icon: Store, name: 'เปิดร้าน (Recipe Studio)', detail: 'ตั้งร้าน โลโก้ ชื่อ จังหวัด ลงขายสูตร เปิด/ปิดขาย ดูรายได้ ยอดขาย ยอดเข้าชม', status: 'ready', target: 'create' },
+      { icon: ShoppingCart, name: 'ตลาดสูตรปลูก', detail: 'ค้นหา กรองตามพืช เรียงราคา/ขายดี หน้าร้าน ติดตามร้าน ถูกใจ ตะกร้า โค้ดส่วนลด ชำระเงิน รีวิวจากผู้ซื้อ ใช้สูตรกับกระถาง', status: 'ready', note: 'ชำระเงินแบบทดสอบ ไม่ตัดเงินจริง', target: 'market' },
     ],
   },
   {
     title: 'ผู้ช่วยและการสั่งงาน',
     features: [
-      { emoji: '💬', name: 'ผู้ช่วยฟาร์ม (พิมพ์)', detail: 'พิมพ์ภาษาไทย เช่น "อยากให้เมลอนหวานขึ้น" ระบบแปลงเป็นสูตรและสั่งงานให้', status: 'ready', target: 'home' },
-      { emoji: '🎙️', name: 'สั่งงานด้วยเสียง', detail: 'กดไมค์แล้วพูดภาษาไทย ใช้ได้บน Chrome', status: 'ready', target: 'home' },
-      { emoji: '💧', name: 'สั่งรดน้ำ พ่นหมอก พัดลม', detail: 'ส่งคำสั่งผ่านเซิร์ฟเวอร์ไปยังกล่องควบคุม', status: 'simulated', note: 'ส่งถึงเซิร์ฟเวอร์จริง ยังไม่ได้ต่อ MQTT กับ ESP32', target: 'pot' },
+      { icon: MessageSquare, name: 'ผู้ช่วยฟาร์ม (พิมพ์)', detail: 'พิมพ์ภาษาไทย เช่น "อยากให้เมลอนหวานขึ้น" ระบบแปลงเป็นสูตรและสั่งงานให้', status: 'ready', target: 'home' },
+      { icon: Mic, name: 'สั่งงานด้วยเสียง', detail: 'กดไมค์แล้วพูดภาษาไทย ใช้ได้บน Chrome', status: 'ready', target: 'home' },
+      { icon: Droplets, name: 'สั่งรดน้ำ พ่นหมอก พัดลม', detail: 'ส่งคำสั่งผ่านเซิร์ฟเวอร์ไปยังกล่องควบคุม', status: 'simulated', note: 'ส่งถึงเซิร์ฟเวอร์จริง ยังไม่ได้ต่อ MQTT กับ ESP32', target: 'pot' },
     ],
   },
   {
     title: 'อุปกรณ์ IoT',
     features: [
-      { emoji: '📡', name: 'จัดการอุปกรณ์', detail: 'ลงทะเบียนด้วยรหัส ผูกกระถาง ตั้งความถี่อ่านค่า ระดับเตือนแบต ลบ', status: 'ready', target: 'devices' },
-      { emoji: '🔋', name: 'แบตและสัญญาณย้อนหลัง', detail: 'กราฟแบตเตอรี่ 7 วัน ระดับสัญญาณ สถานะออนไลน์', status: 'simulated', note: 'ค่าตัวอย่างจนกว่า ESP32 ส่งค่าจริง', target: 'devices' },
-      { emoji: '📷', name: 'สแกน QR', detail: 'สแกนสติกเกอร์กระถางเพื่อเปิดหน้ากระถาง หรือสติกเกอร์อุปกรณ์เพื่อลงทะเบียน', status: 'ready', note: 'ต้องอนุญาตกล้อง', target: 'home' },
-      { emoji: '🛰️', name: 'ควบคุมแบบออฟไลน์ (Edge)', detail: 'กล่องควบคุมทำงานต่อแม้เน็ตหลุด', status: 'hardware' },
+      { icon: Radio, name: 'จัดการอุปกรณ์', detail: 'ลงทะเบียนด้วยรหัส ผูกกระถาง ตั้งความถี่อ่านค่า ระดับเตือนแบต ลบ', status: 'ready', target: 'devices' },
+      { icon: BatteryMedium, name: 'แบตและสัญญาณย้อนหลัง', detail: 'กราฟแบตเตอรี่ 7 วัน ระดับสัญญาณ สถานะออนไลน์', status: 'simulated', note: 'ค่าตัวอย่างจนกว่า ESP32 ส่งค่าจริง', target: 'devices' },
+      { icon: ScanLine, name: 'สแกน QR', detail: 'สแกนสติกเกอร์กระถางเพื่อเปิดหน้ากระถาง หรือสติกเกอร์อุปกรณ์เพื่อลงทะเบียน', status: 'ready', note: 'ต้องอนุญาตกล้อง', target: 'home' },
+      { icon: Satellite, name: 'ควบคุมแบบออฟไลน์ (Edge)', detail: 'กล่องควบคุมทำงานต่อแม้เน็ตหลุด', status: 'hardware' },
     ],
   },
   {
     title: 'วิเคราะห์และวางแผน',
     features: [
-      { emoji: '📈', name: 'สถิติ', detail: 'Brix เฉลี่ยรายวัน ความชื้น วันที่คาดว่าถึงเป้า สถานะเซนเซอร์', status: 'ready', target: 'analytics' },
-      { emoji: '📝', name: 'รายงานประจำวันและประวัติ', detail: 'สรุปทั้งฟาร์ม สิ่งที่ควรทำต่อ และบันทึกทุกคำสั่ง', status: 'ready', target: 'home' },
-      { emoji: '💰', name: 'คำนวณต้นทุน-กำไร', detail: 'ปรับต้นทุนต่อไร่ ผลผลิต ราคา ดู ROI แต่ละรอบปลูก', status: 'ready', target: 'cost-calculator' },
-      { emoji: '🗓️', name: 'ไทม์ไลน์การปลูก', detail: 'ระยะการเติบโตตั้งแต่เพาะจนเก็บเกี่ยว', status: 'ready', target: 'growth-timeline' },
-      { emoji: '🌦️', name: 'แนะนำพืชตามฤดู', detail: 'ความเหมาะสมและความเสี่ยงของพืชแต่ละชนิดตามเดือน', status: 'ready', target: 'seasonal-recommend' },
+      { icon: TrendingUp, name: 'สถิติ', detail: 'Brix เฉลี่ยรายวัน ความชื้น วันที่คาดว่าถึงเป้า สถานะเซนเซอร์', status: 'ready', target: 'analytics' },
+      { icon: FileText, name: 'รายงานประจำวันและประวัติ', detail: 'สรุปทั้งฟาร์ม สิ่งที่ควรทำต่อ และบันทึกทุกคำสั่ง', status: 'ready', target: 'home' },
+      { icon: Wallet, name: 'คำนวณต้นทุน-กำไร', detail: 'ปรับต้นทุนต่อไร่ ผลผลิต ราคา ดู ROI แต่ละรอบปลูก', status: 'ready', target: 'cost-calculator' },
+      { icon: CalendarDays, name: 'ไทม์ไลน์การปลูก', detail: 'ระยะการเติบโตตั้งแต่เพาะจนเก็บเกี่ยว', status: 'ready', target: 'growth-timeline' },
+      { icon: CloudSun, name: 'แนะนำพืชตามฤดู', detail: 'ความเหมาะสมและความเสี่ยงของพืชแต่ละชนิดตามเดือน', status: 'ready', target: 'seasonal-recommend' },
     ],
   },
   {
     title: 'บัญชีและแพ็กเกจ',
     features: [
-      { emoji: '🔐', name: 'บัญชีผู้ใช้ปลอดภัย', detail: 'รหัสผ่านเข้ารหัส PBKDF2 ล็อก 15 นาทีเมื่อผิด 5 ครั้ง ชื่อฟาร์มไม่ซ้ำ', status: 'ready', target: 'me' },
-      { emoji: '⭐', name: 'แพ็กเกจ Free / Pro', detail: 'Free 5 กระถาง ผู้ช่วย 10 ครั้ง/วัน Pro ไม่จำกัด', status: 'ready', note: 'ชำระเงินแบบทดสอบ', target: 'me' },
+      { icon: ShieldCheck, name: 'บัญชีผู้ใช้ปลอดภัย', detail: 'รหัสผ่านเข้ารหัส PBKDF2 ล็อก 15 นาทีเมื่อผิด 5 ครั้ง ชื่อฟาร์มไม่ซ้ำ', status: 'ready', target: 'me' },
+      { icon: Crown, name: 'แพ็กเกจ Free / Pro', detail: 'Free 5 กระถาง ผู้ช่วย 10 ครั้ง/วัน Pro ไม่จำกัด', status: 'ready', note: 'ชำระเงินแบบทดสอบ', target: 'me' },
     ],
   },
 ];
@@ -123,7 +125,13 @@ const ShowcaseScreen = ({ onBack, onOpen }: ShowcaseScreenProps) => {
                 disabled={!f.target}
                 className="w-full premium-card p-3 flex items-start gap-3 text-left disabled:opacity-80"
               >
-                <span className="text-2xl leading-none mt-0.5" aria-hidden>{f.emoji}</span>
+                {f.icon ? (
+                  <span className="mt-0.5 w-9 h-9 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center" aria-hidden>
+                    <f.icon className="w-5 h-5" />
+                  </span>
+                ) : (
+                  <span className="text-2xl leading-none mt-0.5 w-9 text-center shrink-0" aria-hidden>{f.emoji}</span>
+                )}
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-foreground">{f.name}</span>

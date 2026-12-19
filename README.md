@@ -19,7 +19,7 @@ The dev server runs on http://localhost:8080.
 ## Demo for a presentation
 
 On the sign-in screen, tap "ทดลองใช้ทันที (ฟาร์มสาธิต)". It signs in to a demo account
-(`demo@smartbrix.app`) with a seeded farm, without typing anything. The home screen then has a
+(`demo@smartbrix.test`, password made on first use and kept in this browser) with a seeded farm, without typing anything. The home screen then has a
 banner, "ดูฟีเจอร์ทั้งหมด", that opens the feature list (`src/screens/ShowcaseScreen.tsx`; also
 in Profile). Each row says whether the feature works now, runs in simulated mode, or waits for the
 ESP32 controller, and tapping a row opens that screen.
@@ -89,7 +89,14 @@ reload. A new account starts with a demo farm of 5 pots.
   demo values until an ESP32 reports real ones.
 - QR codes: a pot sticker holds `smartbrix:pot:<pot id>`, a device sticker holds its code.
 - Plans: Free allows 5 pots; Pro removes the limit.
-- Recipe Studio: recipes you create or edit are saved per account in the browser.
+- Recipe Studio is the seller centre: open a shop (name, fruit logo, province, description), list
+  recipes (price B9 to B999, draft or on sale), see real revenue, sales, views and buyer messages.
+- Market (`src/lib/backend/market.ts`): search by recipe, shop or crop, filters, sort, shop pages
+  with follow, favourites, chat with the seller (sample shops send one labelled automatic reply),
+  reviews from buyers only (rating spread, one per buyer), promo codes at checkout (`SMART10`,
+  `NEWFARM`), and "use this recipe" on a pot after buying. Six sample shops are marked as samples.
+  Like every other store here, it is saved in the browser; sales are counted for shops in this
+  browser only until a real server replaces `lib/backend`.
 
 ## Project layout
 

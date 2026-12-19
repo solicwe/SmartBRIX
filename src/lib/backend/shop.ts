@@ -19,6 +19,10 @@ export interface Order {
   id: string;
   userId: string;
   items: CartItem[];
+  /** Before the coupon; older orders do not have it. */
+  subtotal?: number;
+  discount?: number;
+  coupon?: string;
   total: number;
   payment: Pick<Charge, 'reference' | 'brand' | 'last4'>;
   createdAt: string;
@@ -66,6 +70,29 @@ export const removeFromCart = (userId: string, id: string) =>
 
 export const clearCart = (userId: string) => saveCart(userId, []);
 
+// Promo codes, checked again at checkout so a stale cart cannot keep one it no longer meets.
+
+export interface Coupon {
+  code: string;
+  label: string;
+  percent?: number;
+  amount?: number;
+  minSubtotal?: number;
+}
+
+export const COUPONS: Coupon[] = [
+  { code: 'SMART10', label: 'ลด 10%', percent: 10 },
+  { code: 'NEWFARM', label: 'ลด ฿50 เมื่อซื้อครบ ฿200', amount: 50, minSubtotal: 200 },
+];
+
+export const couponDiscount = (code: string, subtotal: number) => {
+  const coupon = COUPONS.find((c) => c.code === code.trim().toUpperCase());
+  if (!coupon) throw new Error('ไม่พบโค้ดส่วนลดนี้');
+  if (coupon.minSubtotal && subtotal < coupon.minSubtotal) throw new Error(`ใช้ได้เมื่อซื้อครบ ฿${coupon.minSubtotal}`);
+  const raw = coupon.percent ? Math.round((subtotal * coupon.percent) / 100) : coupon.amount ?? 0;
+  return { coupon, discount: Math.min(raw, subtotal) };
+};
+
 export const listOrders = (userId: string) =>
   read<Order[]>(ordersKey(userId), []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
@@ -77,17 +104,22 @@ export const ownedRecipeIds = (userId: string) => {
   return owned;
 };
 
-export const checkout = async (userId: string, card: CardInput): Promise<Order> => {
+export const checkout = async (userId: string, card: CardInput, couponCode?: string): Promise<Order> => {
   const items = loadCart(userId);
   if (items.length === 0) throw new Error('ตะกร้าว่าง');
 
-  const total = cartTotal(items);
+  const subtotal = cartTotal(items);
+  const discount = couponCode ? couponDiscount(couponCode, subtotal).discount : 0;
+  const total = subtotal - discount;
   const receipt = await charge(total, card);
 
   const order: Order = {
     id: `ord_${randomToken(12)}`,
     userId,
     items,
+    subtotal,
+    discount,
+    coupon: couponCode ? couponCode.trim().toUpperCase() : undefined,
     total,
     payment: {
       reference: receipt.reference,

@@ -10,6 +10,8 @@ import {
   updateUser,
   type User,
 } from '@/lib/backend/auth';
+import { randomToken } from '@/lib/backend/crypto';
+import { saveListing, saveShop, shopOf } from '@/lib/backend/market';
 import { getSubscription, type Subscription } from '@/lib/backend/billing';
 import type { SignInInput, SignUpInput } from '@/lib/backend/schemas';
 
@@ -67,7 +69,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [refresh]);
 
   const startDemo = useCallback(async () => {
-    const demo = { name: 'Demo Farm', email: 'demo@smartbrix.app', password: 'SmartBrix-demo-2026' };
+    // The demo account lives only in this browser, so its password is made
+    // here on first use and kept next to it, rather than written in the source.
+    const passKey = 'smartbrix.demo-pass';
+    let password = localStorage.getItem(passKey);
+    if (!password) {
+      password = `Demo-${randomToken(16)}-1`;
+      localStorage.setItem(passKey, password);
+    }
+    const demo = { name: 'Demo Farm', email: 'demo@smartbrix.test', password };
     let signedIn;
     try {
       signedIn = await backendSignIn({ email: demo.email, password: demo.password });
@@ -80,6 +90,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       backendClaimHandle(signedIn.id, free ?? `demo_${Date.now().toString(36)}`);
     }
     localStorage.setItem(`smartbrix.onboarded.${signedIn.id}`, 'true');
+    // The demo farm also runs a small shop, so the seller side has something to show.
+    if (!shopOf(signedIn.id)) {
+      const names = ['Demo Farm Shop', 'Demo Farm Shop 2', `Demo Farm ${Date.now().toString(36)}`];
+      for (const name of names) {
+        try {
+          saveShop(signedIn.id, { name, logo: '🍈', description: 'ฟาร์มสาธิตของ SmartBrix ปลูกเมลอนในโรงเรือน', province: 'นครปฐม' });
+          break;
+        } catch {
+          // Name taken by another demo account on this browser; try the next.
+        }
+      }
+      saveListing(signedIn.id, {
+        name: 'เมลอนหวาน 15 Brix สูตรโรงเรือน',
+        description: 'สูตรที่ใช้ในฟาร์มสาธิต ลดน้ำช่วงสุดท้ายก่อนเก็บ 10 วัน',
+        crop: 'melon',
+        price: 79,
+        targetBrix: 15,
+        stressLevel: 60,
+        moistureTarget: 40,
+        published: true,
+      });
+    }
     refresh();
   }, [refresh]);
 

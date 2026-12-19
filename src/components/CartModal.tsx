@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { X, Trash2, Plus, Minus, ShoppingCart, CreditCard, Sparkles } from 'lucide-react';
+import { X, Trash2, ShoppingCart, CreditCard, Sparkles, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import PaymentSheet from '@/components/PaymentSheet';
 import { useCart } from '@/hooks/useCart';
-import type { CartItem } from '@/lib/backend/shop';
+import { couponDiscount, COUPONS, type CartItem } from '@/lib/backend/shop';
 import type { CardInput } from '@/lib/backend/schemas';
 import CropMark from '@/components/CropMark';
 
@@ -11,20 +11,44 @@ interface CartModalProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItem[];
-  onUpdateQuantity: (id: string, quantity: number) => void;
   onRemoveItem: (id: string) => void;
 }
 
-const CartModal = ({ isOpen, onClose, items, onUpdateQuantity, onRemoveItem }: CartModalProps) => {
+const CartModal = ({ isOpen, onClose, items, onRemoveItem }: CartModalProps) => {
   const { checkout } = useCart();
   const [showPayment, setShowPayment] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
+  const [coupon, setCoupon] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  // Re-checked on every render: removing an item can drop the cart below a coupon's minimum.
+  let discount = 0;
+  let couponError = '';
+  if (coupon) {
+    try {
+      discount = couponDiscount(coupon, subtotal).discount;
+    } catch (e) {
+      couponError = (e as Error).message;
+    }
+  }
+  const total = subtotal - discount;
+
+  const applyCode = () => {
+    try {
+      const { coupon: c, discount: d } = couponDiscount(codeInput, subtotal);
+      setCoupon(c.code);
+      toast.success(`ใช้โค้ด ${c.code} แล้ว`, { description: `ลด ฿${d}` });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
 
   const handlePay = async (card: CardInput) => {
-    const order = await checkout(card);
+    const order = await checkout(card, coupon && !couponError ? coupon : undefined);
+    setCoupon(null);
+    setCodeInput('');
     toast.success('ชำระเงินสำเร็จ', {
       description: `${order.items.length} สูตรถูกเพิ่มในคลังของคุณแล้ว`,
     });
@@ -84,26 +108,10 @@ const CartModal = ({ isOpen, onClose, items, onUpdateQuantity, onRemoveItem }: C
                     <p className="text-lg font-bold text-primary">฿{item.price}</p>
                   </div>
 
-                  {/* Quantity Controls */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => onUpdateQuantity(item.id, Math.max(0, item.quantity - 1))}
-                      className="p-1.5 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                    >
-                      <Minus className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                    <span className="w-8 text-center font-medium text-foreground">{item.quantity}</span>
-                    <button
-                      onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
-                      className="p-1.5 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
-                    >
-                      <Plus className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                  </div>
-
                   {/* Remove Button */}
                   <button
                     onClick={() => onRemoveItem(item.id)}
+                    aria-label={`ลบ ${item.name} ออกจากตะกร้า`}
                     className="p-2 rounded-lg text-alert hover:bg-alert/10 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -117,22 +125,56 @@ const CartModal = ({ isOpen, onClose, items, onUpdateQuantity, onRemoveItem }: C
         {/* Checkout Section */}
         {items.length > 0 && (
           <div className="sticky bottom-0 bg-card p-5 border-t border-border space-y-4">
+            {/* Coupon */}
+            <div>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && applyCode()}
+                    placeholder="โค้ดส่วนลด"
+                    aria-label="โค้ดส่วนลด"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-muted text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+                <button onClick={applyCode} disabled={!codeInput.trim()} className="px-4 rounded-xl bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50">
+                  ใช้โค้ด
+                </button>
+              </div>
+              {couponError ? (
+                <p className="text-xs text-alert mt-1.5">{coupon}: {couponError}</p>
+              ) : (
+                !coupon && <p className="text-xs text-muted-foreground mt-1.5">โค้ดทดลอง: {COUPONS.map((c) => `${c.code} (${c.label})`).join(', ')}</p>
+              )}
+            </div>
+
             {/* Summary */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">รวม ({items.reduce((sum, i) => sum + i.quantity, 0)} รายการ)</span>
-                <span className="text-foreground">฿{total}</span>
+                <span className="text-muted-foreground">ราคาสินค้า ({items.length} รายการ)</span>
+                <span className="text-foreground">฿{subtotal.toLocaleString('th-TH')}</span>
               </div>
+              {discount > 0 && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    ส่วนลด {coupon}{' '}
+                    <button onClick={() => setCoupon(null)} className="underline text-xs">เอาออก</button>
+                  </span>
+                  <span className="text-primary">-฿{discount.toLocaleString('th-TH')}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-foreground">ยอดรวมทั้งหมด</span>
-                <span className="text-2xl font-bold text-primary">฿{total}</span>
+                <span className="text-2xl font-bold text-primary">฿{total.toLocaleString('th-TH')}</span>
               </div>
             </div>
 
             {/* Pro Benefit */}
             <div className="flex items-center gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20">
               <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-sm text-primary">Pro Member: ได้รับสูตรทันทีหลังชำระ</span>
+              <span className="text-sm text-primary">สินค้าดิจิทัล ได้รับสูตรทันทีหลังชำระ ใช้กับกระถางได้เลย</span>
             </div>
 
             {/* Checkout Button */}

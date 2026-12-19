@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Loader2, Lock, Mail, Sprout, User as UserIcon } from 'lucide-react';
+import { Eye, EyeOff, Play, Loader2, Lock, Mail, Sprout, User as UserIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
@@ -170,7 +170,8 @@ const AuthScreen = () => {
           }}
           className="w-full mt-3 py-3.5 rounded-xl border-2 border-primary text-primary font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
         >
-          🚀 ทดลองใช้ทันที (ฟาร์มสาธิต)
+          <Play className="w-4 h-4 fill-current" />
+          ทดลองใช้ทันที (ฟาร์มสาธิต)
         </button>
 
         <p className="text-xs text-muted-foreground text-center mt-6 leading-relaxed">

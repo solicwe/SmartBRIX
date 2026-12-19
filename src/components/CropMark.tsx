@@ -1,3 +1,4 @@
+import { Leaf } from 'lucide-react';
 import { cropById, cropByName, type Crop } from '@/lib/crops';
 
 type Size = 'xs' | 'sm' | 'md' | 'lg';
@@ -17,6 +18,7 @@ const SIZES: Record<Size, string> = {
   lg: 'w-16 h-16 rounded-xl',
 };
 
+const LEAF: Record<Size, string> = { xs: 'w-3 h-3', sm: 'w-4 h-4', md: 'w-5 h-5', lg: 'w-7 h-7' };
 const EMOJI: Record<Size, string> = { xs: 'text-sm', sm: 'text-base', md: 'text-2xl', lg: 'text-4xl' };
 
 /** The crop's emoji on the crop's colour. */
@@ -35,7 +37,7 @@ const CropMark = ({ crop, name, size = 'md', className = '' }: CropMarkProps) =>
       role="img"
       aria-label={meta.name}
     >
-      <span className={`leading-none ${EMOJI[size]}`}>{meta.emoji}</span>
+      {meta.emoji ? <span className={`leading-none ${EMOJI[size]}`}>{meta.emoji}</span> : <Leaf className={LEAF[size]} />}
     </span>
   );
 };
