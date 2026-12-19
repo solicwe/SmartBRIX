@@ -1,39 +1,40 @@
 # SmartBrix
 
-[![Deploy to GitHub Pages](https://github.com/solicwe/SmartBRIX/actions/workflows/deploy.yml/badge.svg)](https://github.com/solicwe/SmartBRIX/actions/workflows/deploy.yml)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
-![Tests](https://img.shields.io/badge/Vitest-60%20tests-6E9F18?logo=vitest&logoColor=white)
+A smart-farm web app that tracks fruit sweetness (Brix), forecasts the harvest grade before picking, and lets
+growers sell recipes that work in a small marketplace. Prototype built by a team of five for Thammasat Startup
+2026 (Thai Possible to Global Business), where the team took part as a participating team.
 
-A prototype smart-farm web app for growers who want to produce crops with more predictable flavour. You log
-sweetness (Brix), get a grade forecast before harvest, change the growing recipe per pot, send commands to
-pumps, misters and fans, and sell recipes that work to other growers in a marketplace.
+[Live demo](https://solicwe.github.io/SmartBRIX/) · [Security notes](docs/SECURITY.md) ·
+[![CI](https://github.com/solicwe/SmartBRIX/actions/workflows/ci.yml/badge.svg)](https://github.com/solicwe/SmartBRIX/actions/workflows/ci.yml)
+[![Deploy](https://github.com/solicwe/SmartBRIX/actions/workflows/deploy.yml/badge.svg)](https://github.com/solicwe/SmartBRIX/actions/workflows/deploy.yml)
 
-It was built by a team of five for Thammasat Startup 2026 (Thai Possible to Global Business), where the team took part as a participating team. This repository is the
-working prototype behind the pitch: everything marked "Works" below runs in the browser, and the parts that
-need hardware are labelled as simulated or not built.
+<img src="docs/screenshots/overview.jpg" width="100%" alt="Home dashboard, pot detail with Brix forecast, and the recipe market" />
 
-**Live demo:** https://solicwe.github.io/SmartBRIX/ (tap "Try it now (demo farm)" on the sign-in screen).
-The interface is in Thai.
-
-<p>
-  <img src="docs/screenshots/03-pot.jpg" width="32%" alt="Pot detail with Brix forecast" />
-  <img src="docs/screenshots/04-market.jpg" width="32%" alt="Recipe market" />
-  <img src="docs/screenshots/06-seller.jpg" width="32%" alt="Seller centre" />
-</p>
+<sub>The interface is in Thai. In the demo, tap "Try it now (demo farm)" on the sign-in screen.</sub>
 
 <details>
 <summary>More screenshots</summary>
 
 <p>
-  <img src="docs/screenshots/01-home.jpg" width="24%" alt="Home dashboard" />
   <img src="docs/screenshots/02-features.jpg" width="24%" alt="Feature list" />
   <img src="docs/screenshots/05-recipe.jpg" width="24%" alt="Recipe detail" />
+  <img src="docs/screenshots/06-seller.jpg" width="24%" alt="Seller centre" />
   <img src="docs/screenshots/07-devices.jpg" width="24%" alt="Devices" />
 </p>
 
 </details>
+
+## Highlights
+
+- Brix readings give each pot a grade (A+ to C) and the estimated days to its target, from a straight-line fit of
+  the last six readings.
+- Recipe marketplace with seller shops, search, buyer-only reviews, chat, a cart with promo codes and test-card
+  payment.
+- A Thai farm assistant, typed or spoken, that changes recipes and drives devices from a fixed set of commands.
+- Accounts hashed with PBKDF2, with a 15-minute lockout after five failed sign-ins.
+- 60 Vitest tests run in CI on every pull request; every push to `main` deploys to GitHub Pages.
+- Everything runs in the browser. Hardware commands are simulated until an ESP32 is connected; the table below
+  says what works and what does not.
 
 ## What I built and decided
 
