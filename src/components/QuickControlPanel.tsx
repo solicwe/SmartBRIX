@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Droplets, CloudDrizzle, Wind, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { sendIotCommand } from '@/lib/iot';
+import { useFarm } from '@/hooks/useFarm';
+import { addLog } from '@/lib/backend/farm';
 
 type ControlAction = 'water_all' | 'misting' | 'fan';
 
@@ -42,21 +44,15 @@ const controls: Array<{
 
 const QuickControlPanel = ({ potName, deviceId }: QuickControlPanelProps) => {
   const [pending, setPending] = useState<ControlAction | null>(null);
+  const { update } = useFarm();
 
   const sendCommand = async (action: ControlAction, label: string) => {
     if (pending) return;
     setPending(action);
 
     try {
-      const { data, error } = await supabase.functions.invoke('iot-command', {
-        body: {
-          command: action,
-          deviceId: deviceId ?? 'all',
-          recipe: action === 'fan' ? { fanSpeed: 100 } : undefined,
-        },
-      });
-
-      if (error) throw error;
+      const data = await sendIotCommand(action, deviceId ?? 'all');
+      update((f) => addLog(f, `${label} ${potName}`));
 
       toast.success(`ส่งคำสั่ง "${label}" แล้ว`, {
         description: data?.simulated

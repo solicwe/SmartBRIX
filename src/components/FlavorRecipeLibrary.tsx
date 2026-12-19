@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Check, Zap, Droplets, Wind, ThermometerSun, Sparkles, Play, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
+import CropMark from '@/components/CropMark';
 
 export interface FlavorProfile {
   id: string;
@@ -161,7 +162,7 @@ const FlavorRecipeLibrary = ({ isOpen, onClose, onApply }: FlavorRecipeLibraryPr
                     : 'border-border bg-card hover:border-primary/50'
                 }`}
               >
-                <span className="text-3xl block mb-2">{profile.emoji}</span>
+                <CropMark crop={profile.emoji} size="md" className="mb-2" />
                 <p className="font-semibold text-foreground text-sm">{profile.name}</p>
                 <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{profile.description}</p>
 
@@ -183,7 +184,7 @@ const FlavorRecipeLibrary = ({ isOpen, onClose, onApply }: FlavorRecipeLibraryPr
           {selectedProfile && showDetails && (
             <div className="mt-4 premium-card p-4 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <span className="text-4xl">{selectedProfile.emoji}</span>
+                <CropMark crop={selectedProfile.emoji} size="lg" />
                 <div>
                   <h3 className="font-bold text-foreground">{selectedProfile.name}</h3>
                   <p className="text-sm text-muted-foreground">{selectedProfile.description}</p>

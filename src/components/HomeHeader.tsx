@@ -16,6 +16,7 @@ const HomeHeader = ({ handle, onNavigateToPot, onOpenSettings }: HomeHeaderProps
   const { unreadCount } = useNotifications();
 
   const handleScanComplete = (potId: string) => {
+    setShowQRScanner(false);
     if (onNavigateToPot) {
       onNavigateToPot(potId);
     }

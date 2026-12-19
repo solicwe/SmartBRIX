@@ -7,27 +7,8 @@ import {
   TrendingUp, Zap, Target, Droplets, ThermometerSun, Sun,
   Activity, Leaf, AlertTriangle, Battery, Wifi, ChevronRight, ChevronLeft
 } from 'lucide-react';
-import {
-  moistureTrendData, brixTrendData, weeklyHarvestData,
-  sensorHealthData, dashboardStats
-} from '@/data/mockData';
-
-// Environment overview data
-const environmentData = [
-  { time: '06:00', temp: 22, humidity: 65, light: 200 },
-  { time: '09:00', temp: 26, humidity: 58, light: 800 },
-  { time: '12:00', temp: 32, humidity: 45, light: 1200 },
-  { time: '15:00', temp: 35, humidity: 40, light: 1000 },
-  { time: '18:00', temp: 28, humidity: 52, light: 400 },
-  { time: '21:00', temp: 24, humidity: 60, light: 50 },
-];
-
-// Status distribution
-const statusDistribution = [
-  { name: 'โหมดเติบโต', value: dashboardStats.growthMode, color: 'hsl(var(--primary))' },
-  { name: 'โหมดเครียด', value: dashboardStats.stressedPots, color: 'hsl(var(--alert))' },
-  { name: 'พร้อมเก็บเกี่ยว', value: dashboardStats.harvestReady, color: 'hsl(var(--harvest))' },
-];
+import { useFarm } from '@/hooks/useFarm';
+import { brixSlopePerDay, recordsFor, statusCounts, summarize } from '@/lib/backend/farm';
 
 interface AnalyticsScreenProps {
   onBack?: () => void;
@@ -67,6 +48,59 @@ const StatCard = ({ icon, label, value, subValue, trend, colorClass = 'text-prim
 
 const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
   const [activeTimeRange, setActiveTimeRange] = useState<'24h' | '7d' | '30d'>('7d');
+  const { farm } = useFarm();
+
+  // Every figure below is worked out from the farm the user actually has.
+  const counts = statusCounts(farm);
+  const statusDistribution = [
+    { name: 'กำลังเติบโต', value: counts.growing, color: 'hsl(var(--primary))' },
+    { name: 'ช่วง Stress', value: counts.stressed, color: 'hsl(var(--alert))' },
+    { name: 'พร้อมเก็บเกี่ยว', value: counts.ready, color: 'hsl(var(--harvest))' },
+  ];
+  const summaries = farm.pots.map((p) => summarize(farm, p.id)!);
+  const slopes = farm.pots
+    .map((p) => brixSlopePerDay(recordsFor(farm, p.id).slice(-6)))
+    .filter((v): v is number => v !== null);
+  const avgBrixGain = slopes.length ? (slopes.reduce((a, b) => a + b, 0) / slopes.length).toFixed(2) : '0';
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const commandsToday = farm.log.filter((l) => l.at.startsWith(todayKey)).length;
+
+  const rangeDays = activeTimeRange === '24h' ? 1 : activeTimeRange === '7d' ? 7 : 30;
+  const since = Date.now() - rangeDays * 86400000;
+  const byDay = new Map<string, number[]>();
+  [...farm.records]
+    .filter((r) => new Date(r.at).getTime() >= since)
+    .sort((x, y) => x.at.localeCompare(y.at))
+    .forEach((r) => byDay.set(r.at.slice(0, 10), [...(byDay.get(r.at.slice(0, 10)) ?? []), r.value]));
+  const brixTrendData = [...byDay.entries()].map(([day, v]) => ({
+    day: new Date(day).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }),
+    brix: parseFloat((v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)),
+  }));
+
+  const historyLength = Math.max(0, ...farm.pots.map((p) => p.moistureHistory.length));
+  const moistureTrendData = Array.from({ length: historyLength }, (_, i) => {
+    const values = farm.pots.map((p) => p.moistureHistory[i]).filter((v) => v !== undefined);
+    return {
+      time: i === historyLength - 1 ? 'ล่าสุด' : `-${historyLength - 1 - i}`,
+      value: values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0,
+    };
+  });
+
+  const harvestForecast = summaries.map((s) => ({
+    week: s.pot.name.length > 10 ? `${s.pot.name.slice(0, 9)}…` : s.pot.name,
+    predicted: s.ready ? 0 : s.daysToTarget ?? 0,
+  }));
+  const environmentData = farm.pots.map((p) => ({
+    time: p.name.length > 8 ? `${p.name.slice(0, 7)}…` : p.name,
+    temp: p.temperature,
+    humidity: p.humidity,
+  }));
+  const online = farm.devices.filter((d) => d.online).length;
+  const lowBattery = farm.devices.filter((d) => d.online && d.battery < d.batteryAlertBelow).length;
+  const offline = farm.devices.length - online;
+  const withBrix = summaries.filter((s) => s.brix !== null);
+  const latestAvg = withBrix.length ? (withBrix.reduce((a, s) => a + (s.brix ?? 0), 0) / withBrix.length).toFixed(1) : '-';
+  const targetHitRate = farm.pots.length ? Math.round((counts.ready / farm.pots.length) * 100) : 0;
 
   return (
     <div className="flex flex-col min-h-screen pb-24">
@@ -136,27 +170,27 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
           <StatCard
             icon={<Leaf className="w-4 h-4" />}
             label="กระถางที่ใช้งาน"
-            value={dashboardStats.activePots}
+            value={farm.pots.length}
             colorClass="text-primary"
           />
           <StatCard
             icon={<Target className="w-4 h-4" />}
             label="พร้อมเก็บเกี่ยว"
-            value={dashboardStats.harvestReady}
+            value={counts.ready}
             colorClass="text-harvest"
           />
           <StatCard
             icon={<TrendingUp className="w-4 h-4" />}
             label="Brix เพิ่มเฉลี่ย"
-            value={`+${dashboardStats.avgBrixGain}`}
+            value={`+${avgBrixGain}`}
             subValue="/วัน"
             trend="up"
             colorClass="text-accent"
           />
           <StatCard
             icon={<Zap className="w-4 h-4" />}
-            label="การปรับอัตโนมัติ"
-            value={dashboardStats.autoAdjustments}
+            label="คำสั่งและบันทึก"
+            value={commandsToday}
             subValue="วันนี้"
             colorClass="text-accent"
           />
@@ -207,7 +241,7 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
 
       {/* Brix Development Chart - บันทึกด้วย Refractometer */}
       <section className="px-5 py-3">
-        <h2 className="section-title mb-3">แนวโน้มค่า Brix (บันทึกมือ - 7 วัน)</h2>
+        <h2 className="section-title mb-3">แนวโน้มค่า Brix เฉลี่ยรายวัน (จากค่าที่บันทึก)</h2>
         <div className="premium-card p-4">
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
@@ -257,7 +291,7 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
 
       {/* Moisture Trend Chart */}
       <section className="px-5 py-3">
-        <h2 className="section-title mb-3">แนวโน้มความชื้น (24 ชม.)</h2>
+        <h2 className="section-title mb-3">ความชื้นดินเฉลี่ย (6 ครั้งที่อ่านล่าสุด)</h2>
         <div className="premium-card p-4">
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
@@ -304,11 +338,11 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
 
       {/* Harvest Forecast Bar Chart */}
       <section className="px-5 py-3">
-        <h2 className="section-title mb-3">พยากรณ์การเก็บเกี่ยว</h2>
+        <h2 className="section-title mb-3">จำนวนวันที่คาดว่าจะถึงเป้า Brix</h2>
         <div className="premium-card p-4">
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyHarvestData}>
+              <BarChart data={harvestForecast}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis
                   dataKey="week"
@@ -328,27 +362,17 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
                     borderRadius: '12px'
                   }}
                 />
-                <Bar dataKey="harvested" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Harvested" />
-                <Bar dataKey="predicted" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Predicted" opacity={0.6} />
+                <Bar dataKey="predicted" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="วัน" />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex items-center justify-center gap-6 mt-3">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-sm bg-primary" />
-              <span className="text-xs text-muted-foreground">เก็บเกี่ยวแล้ว</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-sm bg-accent opacity-60" />
-              <span className="text-xs text-muted-foreground">คาดการณ์</span>
-            </div>
-          </div>
+          <p className="text-xs text-muted-foreground mt-3 text-center">0 วัน คือถึงเป้าแล้ว หรือยังคาดการณ์ไม่ได้</p>
         </div>
       </section>
 
       {/* Environment Overview */}
       <section className="px-5 py-3">
-        <h2 className="section-title mb-3">สภาพแวดล้อม (วันนี้)</h2>
+        <h2 className="section-title mb-3">อุณหภูมิและความชื้นอากาศรายกระถาง</h2>
         <div className="premium-card p-4">
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
@@ -398,21 +422,21 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
             <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-2">
               <Wifi className="w-5 h-5 text-primary" />
             </div>
-            <p className="text-xl font-bold text-primary">18</p>
+            <p className="text-xl font-bold text-primary">{online}</p>
             <p className="text-[10px] text-muted-foreground">ออนไลน์</p>
           </div>
           <div className="premium-card p-3 text-center">
             <div className="w-10 h-10 rounded-xl bg-alert/10 flex items-center justify-center mx-auto mb-2">
               <Battery className="w-5 h-5 text-alert" />
             </div>
-            <p className="text-xl font-bold text-alert">4</p>
+            <p className="text-xl font-bold text-alert">{lowBattery}</p>
             <p className="text-[10px] text-muted-foreground">แบตต่ำ</p>
           </div>
           <div className="premium-card p-3 text-center">
             <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center mx-auto mb-2">
               <AlertTriangle className="w-5 h-5 text-muted-foreground" />
             </div>
-            <p className="text-xl font-bold text-muted-foreground">2</p>
+            <p className="text-xl font-bold text-muted-foreground">{offline}</p>
             <p className="text-[10px] text-muted-foreground">ออฟไลน์</p>
           </div>
         </div>
@@ -425,18 +449,18 @@ const AnalyticsScreen = ({ onBack }: AnalyticsScreenProps) => {
           <div className="premium-card p-4">
             <div className="flex items-center gap-2 mb-2">
               <Droplets className="w-4 h-4 text-blue-500" />
-              <span className="text-xs text-muted-foreground">น้ำที่ประหยัด</span>
+              <span className="text-xs text-muted-foreground">Brix เฉลี่ยล่าสุด</span>
             </div>
-            <p className="text-2xl font-bold text-blue-500">{dashboardStats.waterSavedLiters}L</p>
-            <p className="text-[10px] text-muted-foreground">สัปดาห์นี้</p>
+            <p className="text-2xl font-bold text-blue-500">{latestAvg}°</p>
+            <p className="text-[10px] text-muted-foreground">ทุกกระถางที่มีค่า</p>
           </div>
           <div className="premium-card p-4">
             <div className="flex items-center gap-2 mb-2">
               <Target className="w-4 h-4 text-accent" />
               <span className="text-xs text-muted-foreground">อัตราถึงเป้าหมาย</span>
             </div>
-            <p className="text-2xl font-bold text-accent">{dashboardStats.targetHitRate}%</p>
-            <p className="text-[10px] text-muted-foreground">เป้าหมาย Brix ที่บรรลุ</p>
+            <p className="text-2xl font-bold text-accent">{targetHitRate}%</p>
+            <p className="text-[10px] text-muted-foreground">กระถางที่ถึงเป้า Brix</p>
           </div>
         </div>
       </section>

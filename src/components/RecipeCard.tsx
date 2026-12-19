@@ -1,3 +1,5 @@
+import CropMark from '@/components/CropMark';
+
 interface RecipeCardProps {
   emoji: string;
   title: string;
@@ -26,7 +28,7 @@ const RecipeCard = ({
       <div className="relative z-10 flex flex-col gap-3">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <span className="text-4xl">{emoji}</span>
+          <CropMark crop={emoji} size="md" />
           <div className="flex-1">
             <h3 className={`font-semibold ${isSelected ? 'text-primary' : 'text-foreground'}`}>
               {title}

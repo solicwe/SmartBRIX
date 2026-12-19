@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
-import { X, DollarSign, Sparkles, Check } from 'lucide-react';
+import { X, Sparkles, Check } from 'lucide-react';
+import { PRICE_MAX, PRICE_MIN } from '@/lib/backend/market';
 import { Switch } from '@/components/ui/switch';
+import CropMark from '@/components/CropMark';
+import { CROPS } from '@/lib/crops';
 
 interface Recipe {
   name: string;
@@ -20,13 +23,13 @@ interface CreateRecipeModalProps {
   editRecipe?: Recipe | null;
 }
 
-const emojiOptions = ['melon', 'tomato', 'strawberry', 'grape', 'watermelon', '', '', '', '', ''];
+const emojiOptions = CROPS.map((c) => c.id);
 
 const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipeModalProps) => {
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState('melon');
   const [description, setDescription] = useState('');
-  const [price, setPrice] = useState(5);
+  const [price, setPrice] = useState(49);
   const [isPublished, setIsPublished] = useState(false);
   const [stressLevel, setStressLevel] = useState(50);
   const [moistureTarget, setMoistureTarget] = useState(40);
@@ -47,7 +50,7 @@ const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipe
       setName('');
       setEmoji('melon');
       setDescription('');
-      setPrice(5);
+      setPrice(49);
       setIsPublished(false);
       setStressLevel(50);
       setMoistureTarget(40);
@@ -114,13 +117,14 @@ const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipe
                 <button
                   key={e}
                   onClick={() => setEmoji(e)}
+                  aria-label={e}
                   className={`w-12 h-12 rounded-xl text-2xl flex items-center justify-center transition-all ${
                     emoji === e
                       ? 'bg-primary/20 border-2 border-primary scale-110'
                       : 'bg-muted hover:bg-muted/80'
                   }`}
                 >
-                  {e}
+                  <CropMark crop={e} size="md" />
                 </button>
               ))}
             </div>
@@ -231,18 +235,19 @@ const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipe
             <label className="text-sm font-medium text-foreground mb-2 block">ตั้งราคา</label>
             <div className="flex items-center gap-3">
               <div className="relative flex-1">
-                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">฿</span>
                 <input
                   type="number"
                   value={price}
-                  onChange={(e) => setPrice(Math.max(1, Math.min(50, Number(e.target.value))))}
-                  min={1}
-                  max={50}
+                  onChange={(e) => setPrice(Math.max(PRICE_MIN, Math.min(PRICE_MAX, Number(e.target.value))))}
+                  min={PRICE_MIN}
+                  max={PRICE_MAX}
+                  aria-label="ราคา (บาท)"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
               <div className="flex gap-2">
-                {[3, 5, 8, 10].map((p) => (
+                {[29, 49, 99, 149].map((p) => (
                   <button
                     key={p}
                     onClick={() => setPrice(p)}
@@ -252,7 +257,7 @@ const CreateRecipeModal = ({ isOpen, onClose, onSave, editRecipe }: CreateRecipe
                         : 'bg-muted hover:bg-muted/80 text-foreground'
                     }`}
                   >
-                    ${p}
+                    ฿{p}
                   </button>
                 ))}
               </div>

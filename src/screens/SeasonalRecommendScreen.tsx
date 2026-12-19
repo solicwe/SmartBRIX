@@ -179,8 +179,8 @@ const SeasonalRecommendScreen = ({ onBack }: SeasonalRecommendScreenProps) => {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold text-foreground">{plant.name}</h3>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getRiskBadge(plant.riskLevel).bg}`}>
+                    <h3 className="font-semibold text-foreground whitespace-nowrap">{plant.name}</h3>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${getRiskBadge(plant.riskLevel).bg}`}>
                       {getRiskBadge(plant.riskLevel).text}
                     </span>
                   </div>

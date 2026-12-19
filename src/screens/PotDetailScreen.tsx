@@ -7,85 +7,55 @@ import StressMonitorGauge from '@/components/StressMonitorGauge';
 import DynamicRecipeAlert from '@/components/DynamicRecipeAlert';
 import { toast } from 'sonner';
 import CropMark from '@/components/CropMark';
+import AssistantPanel from '@/components/AssistantPanel';
+import { useFarm } from '@/hooks/useFarm';
+import { addLog, applyRecipe, devicesFor, recipeById, summarize } from '@/lib/backend/farm';
+import { sendIotCommand } from '@/lib/iot';
 
 interface PotDetailScreenProps {
   potId: string;
   onBack: () => void;
 }
 
-interface PotData {
-  name: string;
-  type: string;
-  status: 'healthy' | 'stressed';
-  icon: string;
-  metrics: { moisture: number; light: number; temperature: number; humidity: number };
-  brix: { current: number; target: number; harvestDays: number; grade: string };
-}
-
-// Demo data with fixed values, swap this out once devices report real readings
-const getPotData = (id: string) => {
-  const potDataMap: Record<string, PotData> = {
-    'melon-a': {
-      name: 'Melon Pot A',
-      type: 'Cantaloupe',
-      status: 'stressed',
-      icon: 'melon',
-      metrics: { moisture: 25, light: 12500, temperature: 36, humidity: 55 },
-      brix: { current: 14.5, target: 18, harvestDays: 5, grade: 'A' },
-    },
-    'tomato-b': {
-      name: 'Tomato Pot B',
-      type: 'Cherry Tomato',
-      status: 'healthy',
-      icon: 'tomato',
-      metrics: { moisture: 45, light: 11000, temperature: 28, humidity: 60 },
-      brix: { current: 8.2, target: 12, harvestDays: 12, grade: 'B' },
-    },
-    'strawberry-3': {
-      name: 'Strawberry #03',
-      type: 'Sweet Strawberry',
-      status: 'healthy',
-      icon: 'strawberry',
-      metrics: { moisture: 55, light: 9500, temperature: 24, humidity: 65 },
-      brix: { current: 10.5, target: 14, harvestDays: 8, grade: 'A' },
-    },
-    'grape-1': {
-      name: 'Grape Vine',
-      type: 'Wine Grape',
-      status: 'stressed',
-      icon: 'grape',
-      metrics: { moisture: 18, light: 14000, temperature: 38, humidity: 45 },
-      brix: { current: 20.2, target: 24, harvestDays: 3, grade: 'A+' },
-    },
-  };
-
-  const baseData = potDataMap[id] || {
-    name: `Pot ${id}`,
-    type: 'Unknown',
-    status: 'healthy',
-    icon: 'other',
-    metrics: { moisture: 40, light: 10000, temperature: 28, humidity: 55 },
-    brix: { current: 10, target: 15, harvestDays: 10, grade: 'B' },
-  };
-
-  return {
-    id,
-    ...baseData,
-    brix: {
-      ...baseData.brix,
-      note: 'ระดับ Stress ปัจจุบันเหมาะกับการสะสมน้ำตาล รักษาความชื้นให้ต่ำไว้เพื่อดัน Brix ให้ถึงเป้า เหลืออีก ' + baseData.brix.harvestDays + ' วันก็เก็บเกี่ยวได้ ที่ความหวานเกรด ' + baseData.brix.grade,
-    }
-  };
-};
+const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
 
 const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
-  const pot = getPotData(potId);
+  const { farm, update } = useFarm();
   const [showRecipeModal, setShowRecipeModal] = useState(false);
+  const summary = summarize(farm, potId);
 
-  const handleWater = () => {
-    toast.success('เริ่มรดน้ำแล้ว', {
-      description: `เปิดปั๊มสำหรับ ${pot.name}`,
-    });
+  if (!summary) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 px-5 py-24 text-center">
+        <p className="text-lg font-semibold text-foreground">ไม่พบกระถางนี้</p>
+        <p className="text-sm text-muted-foreground">อาจถูกลบไปแล้ว หรือ QR Code ไม่ใช่ของฟาร์มนี้</p>
+        <button onClick={onBack} className="btn-gradient px-6">กลับ</button>
+      </div>
+    );
+  }
+
+  const { pot, brix: latest, grade, daysToTarget: days, ready } = summary;
+  const recipe = recipeById(pot.recipeId);
+  const devices = devicesFor(farm, pot.id);
+  const age = daysSince(pot.plantedAt);
+  const brixNote = latest === null
+    ? 'ยังไม่มีค่า Brix วัดด้วย Refractometer แล้วบันทึกที่หน้า บันทึก Brix'
+    : ready
+      ? `ถึงเป้า ${pot.targetBrix}° แล้ว เก็บเกี่ยวได้ ที่เกรด ${grade}`
+      : days === null
+        ? `ค่า Brix ยังไม่เพิ่มขึ้น ลองเปลี่ยนเป็นสูตรเร่งหวานเพื่อลดน้ำ`
+        : `ตามแนวโน้มค่าที่บันทึก อีกประมาณ ${days} วันจะถึงเป้า ${pot.targetBrix}° คาดเกรดตอนนี้ ${grade}`;
+
+  const handleWater = async () => {
+    try {
+      const res = await sendIotCommand('water_all', pot.id);
+      update((f) => addLog(f, `รดน้ำ ${pot.name}`));
+      toast.success('ส่งคำสั่งรดน้ำแล้ว', {
+        description: res.simulated ? `โหมดจำลอง ยังไม่ได้ต่อกล่องควบคุมของ ${pot.name}` : `เปิดปั๊มสำหรับ ${pot.name}`,
+      });
+    } catch {
+      toast.error('ส่งคำสั่งไม่สำเร็จ', { description: 'ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่' });
+    }
   };
 
   const handleChangeRecipe = () => {
@@ -109,21 +79,30 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
             <p className="text-xs text-muted-foreground">{pot.type}</p>
           </div>
         </div>
-        <span className={`status-badge ${pot.status}`}>
-          {pot.status === 'stressed' ? 'Stress' : 'แข็งแรง'}
+        <span className={`status-badge ${ready ? 'harvest' : pot.status}`}>
+          {ready ? 'พร้อมเก็บ' : pot.status === 'stressed' ? 'Stress' : 'แข็งแรง'}
         </span>
       </header>
 
       {/* Manual device controls */}
       <section className="px-5 py-3">
         <QuickControlPanel potName={pot.name} deviceId={pot.id} />
+        <p className="text-xs text-muted-foreground mt-2">
+          สูตรตอนนี้: {recipe.name} · อุปกรณ์ที่ผูกไว้ {devices.length} ตัว
+          {devices.some((d) => !d.online) && ' · มีอุปกรณ์ออฟไลน์'}
+        </p>
+      </section>
+
+      {/* Text and voice commands */}
+      <section className="px-5 py-3">
+        <AssistantPanel scopePotId={pot.id} compact />
       </section>
 
       {/* Dynamic Recipe Alert (shows when weather conditions require adjustment) */}
       <section className="px-5 py-3">
         <DynamicRecipeAlert
-          temperature={pot.metrics.temperature}
-          humidity={pot.metrics.humidity}
+          temperature={pot.temperature}
+          humidity={pot.humidity}
         />
       </section>
 
@@ -131,12 +110,12 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
       <section className="px-5 py-3">
         <h2 className="section-title mb-3">การติดตาม Stress</h2>
         <StressMonitorGauge
-          moisture={pot.metrics.moisture}
-          temperature={pot.metrics.temperature}
-          humidity={pot.metrics.humidity}
-          light={pot.metrics.light}
-          estimatedBrix={pot.brix.current}
-          targetBrix={pot.brix.target}
+          moisture={pot.moisture}
+          temperature={pot.temperature}
+          humidity={pot.humidity}
+          light={pot.light}
+          estimatedBrix={latest ?? 0}
+          targetBrix={pot.targetBrix}
         />
       </section>
 
@@ -157,7 +136,7 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
                 </div>
                 <div className="flex-1 pb-4">
                   <p className="text-sm font-semibold text-foreground">ปลูกแล้ว</p>
-                  <p className="text-xs text-muted-foreground">21 วันก่อน • ระยะต้นกล้าเสร็จสิ้น</p>
+                  <p className="text-xs text-muted-foreground">{age} วันก่อน • เริ่มปลูก</p>
                 </div>
               </div>
 
@@ -171,7 +150,7 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
                 </div>
                 <div className="flex-1 pb-4">
                   <p className="text-sm font-semibold text-foreground">ระยะเติบโต</p>
-                  <p className="text-xs text-muted-foreground">14 วันก่อน • ใบพัฒนาสมบูรณ์</p>
+                  <p className="text-xs text-muted-foreground">อายุ {age} วัน • สูตร {recipe.name}</p>
                 </div>
               </div>
 
@@ -185,7 +164,7 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
                 </div>
                 <div className="flex-1 pb-4">
                   <p className="text-sm font-semibold text-foreground">เริ่มระยะ Stress</p>
-                  <p className="text-xs text-muted-foreground">5 วันก่อน • กำลังเพิ่มประสิทธิภาพ Brix</p>
+                  <p className="text-xs text-muted-foreground">ล่าสุด {latest === null ? 'ยังไม่มีค่า' : `${latest}° Brix`} • เป้า {pot.targetBrix}°</p>
                 </div>
               </div>
 
@@ -198,7 +177,7 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-muted-foreground">พร้อมเก็บเกี่ยว</p>
-                  <p className="text-xs text-muted-foreground">อีก ~{pot.brix.harvestDays} วัน • คาดการณ์เกรด {pot.brix.grade}</p>
+                  <p className="text-xs text-muted-foreground">{ready ? 'ถึงเป้าแล้ว' : days === null ? 'ยังคาดการณ์ไม่ได้' : `อีก ~${days} วัน`}{grade ? ` • คาดการณ์เกรด ${grade}` : ''}</p>
                 </div>
               </div>
             </div>
@@ -254,11 +233,11 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
          <span>Brix วัดด้วย Refractometer แล้วบันทึกลงแอป</span>
         </div>
         <BrixCard
-          currentBrix={pot.brix.current}
-          targetBrix={pot.brix.target}
-          note={pot.brix.note}
-          harvestDays={pot.brix.harvestDays}
-          grade={pot.brix.grade}
+          currentBrix={latest ?? 0}
+          targetBrix={pot.targetBrix}
+          note={brixNote}
+          harvestDays={days ?? 0}
+          grade={grade ?? '-'}
           delay={200}
         />
       </section>
@@ -288,6 +267,9 @@ const PotDetailScreen = ({ potId, onBack }: PotDetailScreenProps) => {
         isOpen={showRecipeModal}
         onClose={() => setShowRecipeModal(false)}
         potName={pot.name}
+        potId={pot.id}
+        currentRecipe={pot.recipeId}
+        onApply={(recipeId) => update((f) => applyRecipe(f, pot.id, recipeId))}
       />
     </div>
   );

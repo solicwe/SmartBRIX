@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { NotificationProvider } from "@/hooks/useNotifications";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
+import { FarmProvider } from "@/hooks/useFarm";
 import AuthScreen from "./screens/AuthScreen";
 import HandleSetupScreen from "./screens/HandleSetupScreen";
 import Index from "./pages/Index";
@@ -33,6 +34,7 @@ const Gate = () => {
 
   return (
     <CartProvider>
+      <FarmProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route path="/" element={<Index />} />
@@ -40,6 +42,7 @@ const Gate = () => {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
+      </FarmProvider>
     </CartProvider>
   );
 };
@@ -50,7 +53,7 @@ const App = () => (
       <AuthProvider>
         <NotificationProvider>
           <Toaster />
-          <Sonner />
+          <Sonner position="top-center" />
           <Gate />
         </NotificationProvider>
       </AuthProvider>

@@ -14,6 +14,7 @@ import {
 } from '@/lib/backend/shop';
 import type { CardInput } from '@/lib/backend/schemas';
 import { useAuth } from '@/hooks/useAuth';
+import { recordSales } from '@/lib/backend/market';
 
 interface CartContextValue {
   items: CartItem[];
@@ -25,7 +26,7 @@ interface CartContextValue {
   setQty: (id: string, quantity: number) => void;
   remove: (id: string) => void;
   clear: () => void;
-  checkout: (card: CardInput) => Promise<Order>;
+  checkout: (card: CardInput, coupon?: string) => Promise<Order>;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -67,9 +68,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setItems(clearCart(user.id));
   }, [user]);
 
-  const checkout = useCallback(async (card: CardInput) => {
+  const checkout = useCallback(async (card: CardInput, coupon?: string) => {
     if (!user) throw new Error('กรุณาเข้าสู่ระบบก่อน');
-    const order = await backendCheckout(user.id, card);
+    const order = await backendCheckout(user.id, card, coupon);
+    recordSales(order);
     reload();
     return order;
   }, [user, reload]);

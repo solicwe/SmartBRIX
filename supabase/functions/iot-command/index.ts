@@ -17,7 +17,7 @@ interface RecipeCommand {
 }
 
 interface MQTTPayload {
-  action: "apply_recipe" | "water" | "misting" | "fan";
+  action: "apply_recipe" | "water" | "misting" | "fan" | "restart";
   recipe?: RecipeCommand;
   parameters?: Record<string, number>;
   timestamp: string;
@@ -80,6 +80,15 @@ serve(async (req) => {
         };
         break;
         
+      case "restart":
+        // สั่งให้อุปกรณ์ตัวเดียวรีบูต
+        mqttPayload = {
+          action: "restart",
+          parameters: {},
+          timestamp: new Date().toISOString(),
+        };
+        break;
+
       default:
         throw new Error("Unknown command type");
     }

@@ -71,6 +71,11 @@ const OrdersScreen = ({ onBack }: OrdersScreenProps) => {
                   </li>
                 ))}
               </ul>
+              {!!order.discount && (
+                <p className="text-xs text-primary mb-2">
+                  ส่วนลด {order.coupon} -฿{order.discount.toLocaleString('th-TH')}
+                </p>
+              )}
 
               <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
                 <span>

@@ -21,7 +21,9 @@ import {
 } from '@dnd-kit/sortable';
 
 import type { Pot, PotGroup, LinkedDevice } from '@/types';
-import { initialPots, initialGroups } from '@/data/mockData';
+import { useFarm } from '@/hooks/useFarm';
+import { useAuth } from '@/hooks/useAuth';
+import { addPot, devicesFor, updateDevice, type FarmPot } from '@/lib/backend/farm';
 import SortablePotItem from '@/components/pots/SortablePotItem';
 import AddPotModal from '@/components/pots/AddPotModal';
 import GroupManagementModal from '@/components/pots/GroupManagementModal';
@@ -33,8 +35,23 @@ interface MyPotsScreenProps {
 }
 
 const MyPotsScreen = ({ onSelectPot }: MyPotsScreenProps) => {
-  const [pots, setPots] = useState<Pot[]>(initialPots);
-  const [groups, setGroups] = useState<PotGroup[]>(initialGroups);
+  const { farm, update } = useFarm();
+  const { user } = useAuth();
+  // Linked devices come from the device list, so the count on each card is the
+  // same one the device screen shows.
+  const pots: Pot[] = useMemo(
+    () => farm.pots.map((p) => ({ ...p, linkedDevices: devicesFor(farm, p.id) })),
+    [farm],
+  );
+  const groups = farm.groups;
+  const setPots = (next: Pot[]) => {
+    const byId = new Map(farm.pots.map((p) => [p.id, p]));
+    update((f) => ({
+      ...f,
+      pots: next.map(({ linkedDevices: _ignored, ...p }) => ({ ...(byId.get(p.id) as FarmPot), ...p })),
+    }));
+  };
+  const setGroups = (next: PotGroup[]) => update((f) => ({ ...f, groups: next }));
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingPotId, setEditingPotId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -130,32 +147,23 @@ const MyPotsScreen = ({ onSelectPot }: MyPotsScreenProps) => {
       return;
     }
 
-    // Auto-create group if doesn't exist
-    if (!groupNames.includes(newPot.group.trim())) {
-      const newGroupData: PotGroup = {
-        id: `group-${Date.now()}`,
-        name: newPot.group.trim(),
+    let added: string;
+    try {
+      const next = update((f) => addPot(f, user?.plan === 'pro' ? 'pro' : 'free', {
+        name: newPot.name.trim(),
+        type: newPot.type,
         icon: newPot.icon,
-      };
-      setGroups([...groups, newGroupData]);
+        group: newPot.group.trim(),
+      }));
+      added = next.pots[next.pots.length - 1].name;
+    } catch (err) {
+      toast.error((err as Error).message);
+      return;
     }
 
-    const newPotData: Pot = {
-      id: `pot-${Date.now()}`,
-      name: newPot.name.trim(),
-      type: newPot.type,
-      status: 'healthy',
-      moisture: 50,
-      moistureHistory: [50, 50, 50, 50, 50, 50],
-      icon: newPot.icon,
-      group: newPot.group.trim(),
-      linkedDevices: [],
-    };
-
-    setPots([...pots, newPotData]);
     setShowAddModal(false);
     setNewPot({ name: '', type: '', icon: 'melon', group: '' });
-    toast.success(`เพิ่ม ${newPotData.name} เรียบร้อย`);
+    toast.success(`เพิ่ม ${added} เรียบร้อย`);
   };
 
   const handleAddGroup = () => {
@@ -222,20 +230,10 @@ const MyPotsScreen = ({ onSelectPot }: MyPotsScreenProps) => {
 
   const handleToggleDevice = (device: LinkedDevice) => {
     if (!selectedPotForDevices) return;
-
-    const currentDevices = selectedPotForDevices.linkedDevices || [];
-    const isLinked = currentDevices.some(d => d.id === device.id);
-
-    let updatedDevices: LinkedDevice[];
-    if (isLinked) {
-      updatedDevices = currentDevices.filter(d => d.id !== device.id);
-    } else {
-      updatedDevices = [...currentDevices, device];
-    }
-
-    const updatedPot = { ...selectedPotForDevices, linkedDevices: updatedDevices };
-    setPots(pots.map(p => p.id === updatedPot.id ? updatedPot : p));
-    setSelectedPotForDevices(updatedPot);
+    const potId = selectedPotForDevices.id;
+    const current = farm.devices.find((d) => d.id === device.id);
+    const next = update((f) => updateDevice(f, device.id, { potId: current?.potId === potId ? null : potId }));
+    setSelectedPotForDevices({ ...selectedPotForDevices, linkedDevices: devicesFor(next, potId) });
   };
 
   // Get all groups including those with pots

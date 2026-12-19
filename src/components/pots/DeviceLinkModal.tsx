@@ -1,6 +1,6 @@
 import { Check, Smartphone, X } from 'lucide-react';
 import type { Pot, LinkedDevice } from '@/types';
-import { availableDevices } from '@/data/mockData';
+import { useFarm } from '@/hooks/useFarm';
 
 interface DeviceLinkModalProps {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface DeviceLinkModalProps {
 }
 
 const DeviceLinkModal = ({ isOpen, onClose, pot, onToggleDevice }: DeviceLinkModalProps) => {
+  const { farm } = useFarm();
   if (!isOpen) return null;
 
   return (
@@ -28,7 +29,7 @@ const DeviceLinkModal = ({ isOpen, onClose, pot, onToggleDevice }: DeviceLinkMod
           <div>
             <h2 className="text-lg font-bold text-foreground">เชื่อมต่อ IoT Devices</h2>
             <p className="text-sm text-muted-foreground">
-              {pot.icon} {pot.name}
+              {pot.name}
             </p>
           </div>
           <button
@@ -44,7 +45,10 @@ const DeviceLinkModal = ({ isOpen, onClose, pot, onToggleDevice }: DeviceLinkMod
             เลือก Devices ที่ต้องการเชื่อมต่อกับ Pot นี้ (สามารถเลือกได้หลายตัว)
           </p>
 
-          {availableDevices.map((device) => {
+          {farm.devices.length === 0 && (
+            <p className="text-sm text-muted-foreground">ยังไม่มีอุปกรณ์ ลงทะเบียนได้ที่หน้า จัดการอุปกรณ์</p>
+          )}
+          {farm.devices.map((device) => {
             const isLinked = pot.linkedDevices?.some(d => d.id === device.id);
             return (
               <button
@@ -63,7 +67,7 @@ const DeviceLinkModal = ({ isOpen, onClose, pot, onToggleDevice }: DeviceLinkMod
                   <p className={`font-medium ${isLinked ? 'text-primary' : 'text-foreground'}`}>
                     {device.name}
                   </p>
-                  <p className="text-xs text-muted-foreground">{device.type}</p>
+                  <p className="text-xs text-muted-foreground">{device.type} · {device.code}{device.potId && device.potId !== pot.id ? ` · ผูกกับ ${farm.pots.find((p) => p.id === device.potId)?.name ?? 'กระถางอื่น'}` : ''}</p>
                 </div>
                 {isLinked && (
                   <Check className="w-5 h-5 text-primary" />

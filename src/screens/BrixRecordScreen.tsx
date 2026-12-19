@@ -2,98 +2,76 @@ import { useState, useMemo } from 'react';
 import { ArrowLeft, Plus, TrendingUp, Target, Calendar, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, ReferenceLine, Tooltip, Area, AreaChart } from 'recharts';
-import { initialPots } from '@/data/mockData';
-
-interface BrixRecord {
-  id: string;
-  potId: string;
-  potName: string;
-  value: number;
-  date: string;
-  note?: string;
-}
+import { useFarm } from '@/hooks/useFarm';
+import { addBrixRecord, deleteBrixRecord, summarize } from '@/lib/backend/farm';
+import CropMark from '@/components/CropMark';
 
 interface BrixRecordScreenProps {
   onBack: () => void;
 }
 
-// Mock historical data
-const generateMockBrixData = () => {
-  const records: BrixRecord[] = [];
-  const pots = initialPots.slice(0, 3);
-  const dates = ['15 ม.ค.', '18 ม.ค.', '21 ม.ค.', '24 ม.ค.', '27 ม.ค.', '30 ม.ค.', '2 ก.พ.'];
-
-  pots.forEach(pot => {
-    dates.forEach((date, idx) => {
-      records.push({
-        id: `${pot.id}-${idx}`,
-        potId: pot.id,
-        potName: pot.name,
-        value: 8 + idx * 0.8 + Math.random() * 1.5,
-        date,
-      });
-    });
-  });
-
-  return records;
-};
+const dayLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
 
 const BrixRecordScreen = ({ onBack }: BrixRecordScreenProps) => {
-  const [records, setRecords] = useState<BrixRecord[]>(generateMockBrixData);
+  const { farm, update } = useFarm();
   const [showAddForm, setShowAddForm] = useState(false);
-  const [selectedPot, setSelectedPot] = useState(initialPots[0]?.id || '');
+  const [selectedPot, setSelectedPot] = useState(farm.pots[0]?.id || '');
   const [brixValue, setBrixValue] = useState('');
   const [note, setNote] = useState('');
 
-  const targetBrix = 15;
+  const records = useMemo(() => [...farm.records].sort((a, b) => a.at.localeCompare(b.at)), [farm.records]);
+  const potName = (id: string) => farm.pots.find((p) => p.id === id)?.name ?? 'กระถางที่ลบแล้ว';
+  const potIcon = (id: string) => farm.pots.find((p) => p.id === id)?.icon ?? 'other';
 
-  // Chart data aggregated by date
+  // Latest reading of each pot, against that pot's own target.
+  const latestPerPot = useMemo(
+    () => farm.pots.map((p) => summarize(farm, p.id)!).filter((s) => s.brix !== null),
+    [farm],
+  );
+  const latestAvgBrix = latestPerPot.length
+    ? parseFloat((latestPerPot.reduce((sum, s) => sum + (s.brix ?? 0), 0) / latestPerPot.length).toFixed(1))
+    : 0;
+  const targetBrix = latestPerPot.length
+    ? parseFloat((latestPerPot.reduce((sum, s) => sum + s.pot.targetBrix, 0) / latestPerPot.length).toFixed(1))
+    : 15;
+  const progressToTarget = targetBrix ? Math.min(100, (latestAvgBrix / targetBrix) * 100) : 0;
+
+  // Average of every reading taken on the same day.
   const chartData = useMemo(() => {
-    const dates = ['15 ม.ค.', '18 ม.ค.', '21 ม.ค.', '24 ม.ค.', '27 ม.ค.', '30 ม.ค.', '2 ก.พ.'];
-    return dates.map(date => {
-      const dayRecords = records.filter(r => r.date === date);
-      const avgBrix = dayRecords.length > 0
-        ? dayRecords.reduce((sum, r) => sum + r.value, 0) / dayRecords.length
-        : null;
-      return { date, brix: avgBrix ? parseFloat(avgBrix.toFixed(1)) : null };
+    const byDay = new Map<string, number[]>();
+    records.forEach((r) => {
+      const day = r.at.slice(0, 10);
+      byDay.set(day, [...(byDay.get(day) ?? []), r.value]);
     });
+    return [...byDay.entries()].map(([day, values]) => ({
+      date: dayLabel(day),
+      brix: parseFloat((values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)),
+    }));
   }, [records]);
-
-  const latestAvgBrix = useMemo(() => {
-    const recent = records.slice(-7);
-    if (recent.length === 0) return 0;
-    return parseFloat((recent.reduce((sum, r) => sum + r.value, 0) / recent.length).toFixed(1));
-  }, [records]);
-
-  const progressToTarget = Math.min(100, (latestAvgBrix / targetBrix) * 100);
 
   const handleAddRecord = () => {
-    if (!selectedPot || !brixValue) {
+    const value = parseFloat(brixValue);
+    if (!selectedPot || !brixValue || Number.isNaN(value)) {
       toast.error('กรุณากรอกข้อมูลให้ครบ');
       return;
     }
-
-    const pot = initialPots.find(p => p.id === selectedPot);
-    const newRecord: BrixRecord = {
-      id: `record-${Date.now()}`,
-      potId: selectedPot,
-      potName: pot?.name || '',
-      value: parseFloat(brixValue),
-      date: 'วันนี้',
-      note: note || undefined,
-    };
-
-    setRecords([...records, newRecord]);
-    setBrixValue('');
-    setNote('');
-    setShowAddForm(false);
-    toast.success('บันทึกค่า Brix เรียบร้อย', {
-      description: `${pot?.name}: ${brixValue}° Brix`,
-    });
+    try {
+      const next = update((f) => addBrixRecord(f, selectedPot, value, note));
+      const s = summarize(next, selectedPot)!;
+      setBrixValue('');
+      setNote('');
+      setShowAddForm(false);
+      toast.success('บันทึกค่า Brix เรียบร้อย', {
+        description: `${s.pot.name}: ${s.brix}° เกรด ${s.grade}${s.ready ? ' ถึงเป้าแล้ว พร้อมเก็บเกี่ยว' : s.daysToTarget !== null ? ` อีก ~${s.daysToTarget} วันถึงเป้า` : ''}`,
+      });
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
   };
 
   const handleDeleteRecord = (recordId: string) => {
-    setRecords(records.filter(r => r.id !== recordId));
+    update((f) => deleteBrixRecord(f, recordId));
     toast.success('ลบรายการเรียบร้อย');
   };
 
@@ -135,7 +113,7 @@ const BrixRecordScreen = ({ onBack }: BrixRecordScreenProps) => {
           <div className="premium-card p-4 bg-gradient-to-br from-accent/5 to-harvest/5">
             <div className="flex items-center gap-2 mb-2">
               <Target className="w-5 h-5 text-accent" />
-              <span className="text-sm text-muted-foreground">เป้าหมาย</span>
+              <span className="text-sm text-muted-foreground">เป้าหมายเฉลี่ย</span>
             </div>
             <p className="text-3xl font-bold text-accent">{targetBrix}°</p>
           </div>
@@ -213,7 +191,7 @@ const BrixRecordScreen = ({ onBack }: BrixRecordScreenProps) => {
             </ResponsiveContainer>
           </div>
           <p className="text-xs text-muted-foreground mt-2 text-center">
-            กราฟแสดงค่าเฉลี่ย Brix จากทุกกระถาง
+            กราฟแสดงค่าเฉลี่ย Brix ของแต่ละวันที่บันทึก จากทุกกระถาง
           </p>
         </div>
       </section>
@@ -222,28 +200,28 @@ const BrixRecordScreen = ({ onBack }: BrixRecordScreenProps) => {
       <section className="px-5 py-3">
         <h2 className="section-title mb-3">ประวัติการบันทึก</h2>
         <div className="space-y-2">
+          {records.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีการบันทึก</p>}
           {records.slice(-10).reverse().map((record, idx) => (
             <div
               key={record.id}
               className="premium-card p-3 flex items-center gap-3 animate-fade-in"
               style={{ animationDelay: `${idx * 30}ms` }}
             >
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-lg">
-                {initialPots.find(p => p.id === record.potId)?.icon || 'other'}
-              </div>
-              <div className="flex-1">
+              <CropMark crop={potIcon(record.potId)} size="md" />
+              <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-foreground">{record.potName}</span>
+                  <span className="font-medium text-foreground truncate">{potName(record.potId)}</span>
                   <span className="text-lg font-bold text-primary">{record.value.toFixed(1)}°</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Calendar className="w-3 h-3" />
-                  <span>{record.date}</span>
+                  <span>{dayLabel(record.at)}</span>
                   {record.note && <span>• {record.note}</span>}
                 </div>
               </div>
               <button
                 onClick={() => handleDeleteRecord(record.id)}
+                aria-label="ลบรายการ"
                 className="p-2 rounded-lg hover:bg-destructive/10 transition-colors"
               >
                 <Trash2 className="w-4 h-4 text-destructive" />
@@ -273,9 +251,9 @@ const BrixRecordScreen = ({ onBack }: BrixRecordScreenProps) => {
                   onChange={(e) => setSelectedPot(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl bg-muted border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
-                  {initialPots.map(pot => (
+                  {farm.pots.map(pot => (
                     <option key={pot.id} value={pot.id}>
-                      {pot.icon} {pot.name}
+                      {pot.name} (เป้า {pot.targetBrix}°)
                     </option>
                   ))}
                 </select>
