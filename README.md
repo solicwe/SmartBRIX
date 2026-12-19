@@ -23,6 +23,18 @@ The interface is in Thai.
   <img src="docs/screenshots/06-seller.jpg" width="32%" alt="Seller centre" />
 </p>
 
+<details>
+<summary>More screenshots</summary>
+
+<p>
+  <img src="docs/screenshots/01-home.jpg" width="24%" alt="Home dashboard" />
+  <img src="docs/screenshots/02-features.jpg" width="24%" alt="Feature list" />
+  <img src="docs/screenshots/05-recipe.jpg" width="24%" alt="Recipe detail" />
+  <img src="docs/screenshots/07-devices.jpg" width="24%" alt="Devices" />
+</p>
+
+</details>
+
 ## What I built and decided
 
 - **Stack:** React 18, TypeScript, Vite, Tailwind with shadcn/ui, Recharts. Capacitor config is included for
