@@ -109,7 +109,7 @@ The dev server runs on http://localhost:8080.
 
 ## Environment variables
 
-Copy the values into a `.env` file in the project root:
+Copy `.env.example` to `.env` in the project root and fill in your own values:
 
 ```
 VITE_SUPABASE_URL=https://your-project.supabase.co

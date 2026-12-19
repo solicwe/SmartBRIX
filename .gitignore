@@ -25,3 +25,8 @@ dist-ssr
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Local environment values (copy .env.example to .env)
+.env
+.env.*
+!.env.example

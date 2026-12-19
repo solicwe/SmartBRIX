@@ -45,6 +45,10 @@ jobs:
       - name: Build
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # Public browser values (the same ones that ship in the bundle).
+          VITE_SUPABASE_PROJECT_ID: "efyffrjbmdpvthppigov"
+          VITE_SUPABASE_PUBLISHABLE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmeWZmcmpibWRwdnRocHBpZ292Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwODg0NzEsImV4cCI6MjA4NDY2NDQ3MX0.Z7nwuesi24UUmXB-bprSF8tjmPfSlWhF-0UIdfDK0hQ"
+          VITE_SUPABASE_URL: "https://efyffrjbmdpvthppigov.supabase.co"
         run: npm run build
 
       # Pages has no server side routing, so an unknown path must fall back to
