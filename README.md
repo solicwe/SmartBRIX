@@ -1,12 +1,11 @@
 # SmartBrix
 
-ระบบจัดการสวนอัจฉริยะที่ช่วยให้เกษตรกรปลูกผลผลิตที่ **รสชาติสม่ำเสมอ** วัดความหวาน (Brix) ได้ คาดการณ์เกรดก่อนเก็บเกี่ยว
-ปรับสูตรปลูกได้ และขายสูตรที่ได้ผลให้เกษตรกรคนอื่นผ่านตลาดสูตรปลูก
+A smart-farm web app that helps growers produce crops with **consistent flavour**. You log sweetness
+(Brix), get a grade forecast before harvest, change the growing recipe per pot, send commands to pumps,
+misters and fans, and sell recipes that work to other growers in a marketplace.
 
-A web app for running a small smart farm: watch sensor readings, log Brix by hand, send commands to pumps,
-misters and fans, and trade growing recipes in a marketplace.
-
-**ลองเลย / Live demo:** https://solicwe.github.io/SmartBRIX/ (กด "ทดลองใช้ทันที (ฟาร์มสาธิต)")
+**Live demo:** https://solicwe.github.io/SmartBRIX/ (tap "Try it now (demo farm)" on the sign-in screen).
+The interface is in Thai.
 
 <p>
   <img src="docs/screenshots/01-home.jpg" width="19%" alt="Home" />
@@ -16,38 +15,39 @@ misters and fans, and trade growing recipes in a marketplace.
   <img src="docs/screenshots/07-devices.jpg" width="19%" alt="Devices" />
 </p>
 
-## ปัญหาที่แก้ (Pain points)
+## Pain points
 
-| ใคร | ปัญหา |
+| Who | Problem |
 |---|---|
-| เกษตรกรไทย | ผลผลิตดีแต่รสชาติไม่สม่ำเสมอ ขึ้นกับสภาพอากาศ |
-| | คาดการณ์คุณภาพก่อนเก็บเกี่ยวไม่ได้ จึงสูญเสียโอกาสขายราคาดี |
-| | ใช้ทรัพยากรแบบลองผิดลองถูก ต้นทุนสูงและมีของเสีย |
-| ร้านอาหารและผู้ซื้อในประเทศ | วัตถุดิบคุณภาพไม่คงที่ คุมรสชาติอาหารยาก ต้องปรับเมนูตามแต่ละล็อต |
-| | ไม่มีข้อมูลคุณภาพล่วงหน้า เช่น ความหวานและเนื้อสัมผัส |
-| ตลาดพรีเมียมและผู้ซื้อต่างประเทศ | ไม่มั่นใจความสม่ำเสมอของสินค้าเกษตรไทย ต้องทำ QC หลังเก็บเกี่ยวซึ่งแพง |
+| Thai growers | Good yield, but flavour is inconsistent and depends on the weather. |
+| | Quality cannot be predicted before harvest, so better prices are missed. |
+| | Water and fertiliser are used by trial and error, which raises cost and waste. |
+| Restaurants and domestic buyers | Ingredient quality varies, so taste is hard to control and menus need adjusting for every lot. |
+| | No quality data in advance, such as sweetness and texture. |
+| Premium and overseas buyers | They doubt the consistency of Thai produce, and QC after harvest is expensive. |
 
-## SmartBrix ตอบอย่างไร
+## How SmartBrix answers
 
-| ปัญหา | สิ่งที่ทำได้ในแอป | สถานะ |
+| Problem | What the app does | Status |
 |---|---|---|
-| รสชาติไม่สม่ำเสมอ | ตั้งเป้า Brix รายกระถาง เลือกสูตรเร่งหวาน / เร่งโต / สมดุล เห็นเกรดที่คาดไว้ก่อนใช้ | ใช้งานได้ |
-| คาดการณ์ไม่ได้ | บันทึก Brix จาก refractometer ได้เกรด A+ ถึง C และจำนวนวันที่คาดว่าจะถึงเป้า | ใช้งานได้ |
-| ลองผิดลองถูก | ผู้ช่วยฟาร์มรับคำสั่งภาษาไทย (พิมพ์หรือพูด) เช่น "อยากให้เมลอนหวานขึ้น" แล้วเปลี่ยนสูตรและสั่งอุปกรณ์ให้ | ใช้งานได้ (ทำงานตามชุดคำสั่งที่กำหนด ไม่ใช่ LLM) |
-| ไม่เห็นภาพรวมฟาร์ม | แดชบอร์ด แจ้งเตือนเชิงรุก สถิติ รายงานประจำวัน ต้นทุน-กำไร (ROI) | ใช้งานได้ |
-| ความรู้ปลูกไม่ถูกส่งต่อ | ตลาดสูตรปลูก: ผู้ขายตั้งร้านและลงสูตร ผู้ซื้อค้นหา รีวิว แชท ซื้อ แล้วใช้สูตรกับกระถางได้ทันที | ใช้งานได้ (ชำระเงินแบบทดสอบ) |
-| สั่งงานอุปกรณ์ | รดน้ำ พ่นหมอก พัดลม รีสตาร์ท ลงทะเบียนอุปกรณ์ด้วยรหัสหรือ QR | โหมดจำลอง (ส่งถึงเซิร์ฟเวอร์ ยังไม่ต่อ MQTT กับ ESP32) |
-| ควบคุมต่อเนื่องแม้เน็ตหลุด | Edge control บนกล่องควบคุม | ยังไม่ทำ (ต้องใช้ฮาร์ดแวร์ ESP32) |
+| Inconsistent flavour | Set a Brix target per pot. Choose a Sweet, Growth or Balanced recipe and see the forecast grade before applying it. | Works |
+| No forecast | Log Brix from a refractometer to get a grade (A+ to C) and the estimated days to reach the target. | Works |
+| Trial and error | The farm assistant takes Thai commands (typed or spoken), such as "make the melon sweeter", and changes the recipe or drives the devices. | Works (a fixed set of commands, not an LLM) |
+| No overview of the farm | Dashboard, proactive alerts, statistics, daily report, cost and profit (ROI). | Works |
+| Growing knowledge is not shared | Recipe market: sellers open a shop and list recipes; buyers search, read reviews, chat, pay and apply a recipe to a pot straight away. | Works (test payment only) |
+| Device control | Water, mist, fan and restart commands; register a device by code or QR. | Simulated: commands reach the server, but no MQTT link to an ESP32 yet |
+| Control that survives an internet outage | Edge control on the controller box. | Not built (needs ESP32 hardware) |
 
-ภาพรวมฟีเจอร์ทั้งหมดดูได้ในแอป: หน้าแรก > "ดูฟีเจอร์ทั้งหมด"
+The in-app overview of every feature is under Home > "See all features".
 
 <p>
   <img src="docs/screenshots/02-features.jpg" width="24%" alt="Feature list" />
   <img src="docs/screenshots/05-recipe.jpg" width="24%" alt="Recipe detail" />
 </p>
 
-> ข้อมูลฟาร์ม ตลาด แชท และรีวิวเก็บในเบราว์เซอร์ของผู้ใช้ (ยังไม่มีเซิร์ฟเวอร์กลาง) ร้านตัวอย่างในตลาดเป็นข้อมูลสมมติ
-> และตอบแชทอัตโนมัติ 1 ครั้งโดยระบุชัดเจน ค่าแบตและสัญญาณของอุปกรณ์เป็นค่าตัวอย่างจนกว่า ESP32 จะส่งค่าจริง
+> Farm data, the market, chats and reviews are stored in the user's browser (there is no shared server yet).
+> The sample shops in the market are made-up data and send one clearly labelled automatic reply to a chat.
+> Device battery and signal values are sample data until an ESP32 reports real ones.
 
 ## Requirements
 
@@ -120,7 +120,7 @@ reload. A new account starts with a demo farm of 5 pots.
 - Recipes: Balanced, Sweet and Growth set the Brix target, soil moisture target and watering
   rounds, and are sent to the controller as `apply_recipe`.
 - Farm assistant: type or speak Thai (`th-TH` speech recognition in Chrome) such as
-  "อยากให้เมลอนหวานขึ้น" or "รดน้ำเมลอน A". It runs in the browser from a fixed set of
+  "make the melon sweeter" or "water melon A" (said in Thai). It runs in the browser from a fixed set of
   intents in `src/lib/assistant.ts`, without a network call. Free accounts get 10 uses a day; Pro is unlimited.
 - Devices: register by code (`SBX-0000`, typed or scanned from the QR sticker), link to a pot,
   set the read interval and low battery alert, restart or remove. Battery and signal values are
