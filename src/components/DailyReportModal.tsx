@@ -1,4 +1,6 @@
-import { X, FileText, TrendingUp, Droplets, ThermometerSun } from 'lucide-react';
+import { X, FileText, TrendingUp } from 'lucide-react';
+import { useFarm } from '@/hooks/useFarm';
+import { deriveAlerts, statusCounts, summarize } from '@/lib/backend/farm';
 
 interface DailyReportModalProps {
   isOpen: boolean;
@@ -6,7 +8,25 @@ interface DailyReportModalProps {
 }
 
 const DailyReportModal = ({ isOpen, onClose }: DailyReportModalProps) => {
+  const { farm } = useFarm();
   if (!isOpen) return null;
+
+  const counts = statusCounts(farm);
+  const alerts = deriveAlerts(farm);
+  const summaries = farm.pots.map((p) => summarize(farm, p.id)!);
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayLog = farm.log.filter((l) => l.at.startsWith(todayKey)).length;
+
+  // What to do next, worked out from the same numbers the report shows.
+  const todo = [
+    ...summaries.filter((s) => s.ready).map((s) => `เก็บเกี่ยว ${s.pot.name} ตอนนี้ Brix ถึงเป้าแล้ว`),
+    ...farm.pots.filter((p) => p.moisture < 30).map((p) => `รดน้ำ ${p.name} ความชื้นดินเหลือ ${p.moisture}%`),
+    ...summaries
+      .filter((s) => !s.ready && s.brix !== null && s.daysToTarget === null && s.pot.recipeId !== 'sweet')
+      .map((s) => `ลองเปลี่ยน ${s.pot.name} เป็นสูตรเร่งหวาน ค่า Brix ยังไม่เพิ่มขึ้น`),
+    ...farm.devices.filter((d) => !d.online).map((d) => `ตรวจ ${d.name} ที่ออฟไลน์อยู่`),
+    ...farm.devices.filter((d) => d.online && d.battery < d.batteryAlertBelow).map((d) => `เปลี่ยนแบต ${d.name} เหลือ ${d.battery}%`),
+  ];
 
   const today = new Date().toLocaleDateString('th-TH', {
     day: 'numeric',
@@ -50,77 +70,46 @@ const DailyReportModal = ({ isOpen, onClose }: DailyReportModalProps) => {
         <div className="premium-card p-4 mb-4 border-l-4 border-primary">
           <h3 className="font-semibold text-foreground mb-2">สรุปภาพรวม</h3>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            วันนี้สวนทำงานได้ <span className="text-primary font-medium">ตามปกติ</span> มี 5 กระถาง
-            อยู่ในโหมดเครียดเพื่อสะสมความหวาน และประหยัดน้ำได้ราว{' '}
-            <span className="text-primary font-medium">12.5 ลิตร</span> ในสัปดาห์นี้
+            ฟาร์มมี {farm.pots.length} กระถาง กำลังโต {counts.growing} ช่วง Stress {counts.stressed} พร้อมเก็บเกี่ยว {counts.ready}
+            {' '}มีเรื่องที่ต้องดู <span className="text-primary font-medium">{alerts.length} รายการ</span>
+            {' '}วันนี้สั่งงานและบันทึกไป {todayLog} ครั้ง
           </p>
         </div>
 
-        {/* Key Points */}
+        {/* Per pot */}
         <div className="space-y-3 mb-4">
-          <h3 className="font-semibold text-foreground">สิ่งที่ควรรู้</h3>
-
-          <div className="premium-card p-4">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <TrendingUp className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-medium text-foreground">Brix เพิ่มขึ้น</p>
-                <p className="text-sm text-muted-foreground">
-                  ค่า Brix เฉลี่ยของกระถางเมลอนเพิ่มขึ้น 2.3 จุดในสัปดาห์นี้
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="premium-card p-4">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-alert/10">
-                <ThermometerSun className="w-5 h-5 text-alert" />
-              </div>
-              <div>
-                <p className="font-medium text-foreground">อุณหภูมิสูงช่วงบ่าย</p>
-                <p className="text-sm text-muted-foreground">
-                  โรงเรือนขึ้นไปถึง 38°C ควรเพิ่มรอบพัดลมระบายอากาศ
-                </p>
+          <h3 className="font-semibold text-foreground">ความหวานรายกระถาง</h3>
+          {summaries.map((s) => (
+            <div key={s.pot.id} className="premium-card p-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <TrendingUp className="w-5 h-5 text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground truncate">{s.pot.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {s.brix === null
+                      ? 'ยังไม่มีค่า Brix'
+                      : `Brix ${s.brix}° จากเป้า ${s.pot.targetBrix}° เกรด ${s.grade}${s.ready ? ' พร้อมเก็บเกี่ยว' : s.daysToTarget !== null ? ` อีก ~${s.daysToTarget} วัน` : ' ค่ายังไม่เพิ่มขึ้น'}`}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-
-          <div className="premium-card p-4">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-blue-100">
-                <Droplets className="w-5 h-5 text-blue-500" />
-              </div>
-              <div>
-                <p className="font-medium text-foreground">การใช้น้ำ</p>
-                <p className="text-sm text-muted-foreground">
-                  ตั้งเวลารดน้ำตามสูตรช่วยประหยัดน้ำได้ 2.5 ลิตรเมื่อเทียบกับการรดมือ
-                </p>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* Suggestions */}
         <div className="space-y-3">
           <h3 className="font-semibold text-foreground">สิ่งที่ควรทำต่อ</h3>
-
           <div className="premium-card p-4 bg-accent/5 border border-accent/20">
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex items-start gap-2">
-                <span className="text-accent">•</span>
-                ยืดโหมดเครียดของเมลอน #02 อีก 2 ชั่วโมง เพื่อดัน Brix ให้ถึงเป้า
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-accent">•</span>
-                เก็บสตรอเบอร์รี่ #03 ภายใน 48 ชั่วโมง ตอนที่ความหวานสูงสุด
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-accent">•</span>
-                ลองเปลี่ยนมะเขือเทศแปลง B ไปใช้สูตร "หวานพิเศษ"
-              </li>
+              {todo.length === 0 && <li>ไม่มีเรื่องเร่งด่วน</li>}
+              {todo.map((t) => (
+                <li key={t} className="flex items-start gap-2">
+                  <span className="text-accent">•</span>
+                  {t}
+                </li>
+              ))}
             </ul>
           </div>
         </div>

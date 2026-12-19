@@ -61,6 +61,30 @@ All of this data lives in the browser. Read [docs/SECURITY.md](docs/SECURITY.md)
 for what that does and does not protect, and what to change before real money or
 real customers go near it.
 
+## Farm data, assistant and devices
+
+Each account has one farm (pots, zones, Brix readings, devices and an activity log) saved in
+the browser by `src/lib/backend/farm.ts`. Every screen reads that one farm, so the home screen,
+pot list, alerts, analytics and daily report always show the same numbers, and changes survive a
+reload. A new account starts with a demo farm of 5 pots.
+
+- Brix: readings are typed in after measuring with a refractometer. The app grades each pot
+  against its recipe target (A+, A, B, C) and estimates the days to target from a straight-line
+  fit of the last 6 readings.
+- Recipes: Balanced, Sweet and Growth set the Brix target, soil moisture target and watering
+  rounds, and are sent to the controller as `apply_recipe`.
+- Farm assistant: type or speak Thai (`th-TH` speech recognition in Chrome) such as
+  "อยากให้เมลอนหวานขึ้น" or "รดน้ำเมลอน A". It runs in the browser from a fixed set of
+  intents in `src/lib/assistant.ts`, without a network call. Free accounts get 10 uses a day; Pro is unlimited.
+- Devices: register by code (`SBX-0000`, typed or scanned from the QR sticker), link to a pot,
+  set the read interval and low battery alert, restart or remove. Battery and signal values are
+  demo values until an ESP32 reports real ones.
+- QR codes: a pot sticker holds `smartbrix:pot:<pot id>`, a device sticker holds its code.
+- Plans: Free allows 5 pots; Pro removes the limit.
+
+Crop pictures are real photos from the Fruits-360 dataset, MIT License; see
+`public/crops/CREDITS.md`.
+
 ## Project layout
 
 ```
@@ -68,10 +92,11 @@ src/
   components/     Shared UI pieces and modals
   screens/        Full screens rendered by the bottom nav
   pages/          Router entry points
-  hooks/          React context for auth and the cart
-  data/           Demo data used until real devices are connected
+  hooks/          React context for auth, the cart and the farm
+  data/           Fixed lists the pickers offer
   integrations/   Supabase client
-  lib/backend/    Accounts, cart, orders, payment. Swap this out for a server.
+  lib/backend/    Accounts, cart, orders, payment, the farm. Swap this out for a server.
+  lib/assistant.ts  Thai command parser for the farm assistant
   lib/capacitor/  Wrappers for the native builds
 supabase/
   functions/iot-command   Edge function that forwards commands to the MQTT broker
@@ -81,7 +106,9 @@ supabase/
 
 The app calls the `iot-command` edge function, which publishes an MQTT message to the device.
 If `MQTT_BROKER_URL` is not set on the function, it logs the payload and returns `simulated: true`
-so the UI still works while you are developing.
+so the UI still works while you are developing. Commands: `water_all`, `misting`, `fan`,
+`apply_recipe` and `restart`. After changing the function, deploy it again with
+`supabase functions deploy iot-command`; until then the deployed copy rejects `restart`.
 
 ## Deploying
 

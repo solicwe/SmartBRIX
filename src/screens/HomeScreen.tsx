@@ -4,10 +4,12 @@ import AlertCarousel from '@/components/AlertCarousel';
 import OverviewDonut from '@/components/OverviewDonut';
 import AlertsModal from '@/components/AlertsModal';
 import DailyReportModal from '@/components/DailyReportModal';
-import HardwareStatusPanel from '@/components/HardwareStatusPanel';
 import FlavorRecipeLibrary, { FlavorProfile } from '@/components/FlavorRecipeLibrary';
 import ActivityLog from '@/components/ActivityLog';
 import { toast } from 'sonner';
+import { useFarm } from '@/hooks/useFarm';
+import { deriveAlerts, statusCounts } from '@/lib/backend/farm';
+import AssistantPanel from '@/components/AssistantPanel';
 import { Calculator, Leaf, Bell, TrendingUp, BarChart3, Bug, CloudRain, DollarSign, Cpu, TestTube, FileText } from 'lucide-react';
 
 interface HomeScreenProps {
@@ -19,20 +21,9 @@ interface HomeScreenProps {
   onNavigateToSeasonalRecommend?: () => void;
   onNavigateToAlerts?: () => void;
   onNavigateToBrixRecord?: () => void;
+  onNavigateToDevices?: () => void;
+  onNavigateToPlans?: () => void;
 }
-
-const alerts = [
-  { id: '1', type: 'critical' as const, title: 'ถึงเวลารดน้ำ!', potName: 'เมลอน A', potId: 'melon-a', icon: 'water' as const, time: '2 นาทีที่แล้ว' },
-  { id: '2', type: 'warning' as const, title: 'กำหนดให้ปุ๋ย', potName: 'มะเขือเทศ B', potId: 'tomato-b', icon: 'nutrient' as const, time: '15 นาทีที่แล้ว' },
-  { id: '3', type: 'success' as const, title: 'พร้อมเก็บเกี่ยว!', potName: 'สตรอเบอร์รี่ #03', potId: 'strawberry-3', icon: 'harvest' as const, time: '1 ชั่วโมงที่แล้ว' },
-  { id: '4', type: 'warning' as const, title: 'เตือนศัตรูพืช', potName: 'แปลง C', potId: 'plot-c', icon: 'nutrient' as const, time: '2 ชั่วโมงที่แล้ว' },
-];
-
-const donutData = [
-  { name: 'โหมดเติบโต', value: 12, color: 'hsl(145, 100%, 39%)' },
-  { name: 'โหมดเครียด', value: 7, color: 'hsl(24, 100%, 50%)' },
-  { name: 'พร้อมเก็บเกี่ยว', value: 5, color: 'hsl(45, 100%, 51%)' },
-];
 
 const HomeScreen = ({
   handle,
@@ -43,14 +34,30 @@ const HomeScreen = ({
   onNavigateToSeasonalRecommend,
   onNavigateToAlerts,
   onNavigateToBrixRecord,
+  onNavigateToDevices,
+  onNavigateToPlans,
 }: HomeScreenProps) => {
+  const { farm } = useFarm();
+  const alerts = deriveAlerts(farm).map((a) => ({ ...a, time: 'ตอนนี้' }));
+  const counts = statusCounts(farm);
+  const donutData = [
+    { name: 'กำลังเติบโต', value: counts.growing, color: 'hsl(145, 100%, 39%)' },
+    { name: 'ช่วง Stress', value: counts.stressed, color: 'hsl(24, 100%, 50%)' },
+    { name: 'พร้อมเก็บเกี่ยว', value: counts.ready, color: 'hsl(45, 100%, 51%)' },
+  ];
+  const lastRecord = [...farm.records].sort((x, y) => x.at.localeCompare(y.at)).pop();
+  const lowBattery = farm.devices.filter((d) => d.online && d.battery < d.batteryAlertBelow).length;
+  const offline = farm.devices.filter((d) => !d.online).length;
   const [showAlertsModal, setShowAlertsModal] = useState(false);
   const [showDailyReport, setShowDailyReport] = useState(false);
-  const [showHardwarePanel, setShowHardwarePanel] = useState(false);
   const [showFlavorLibrary, setShowFlavorLibrary] = useState(false);
   const [showActivityLog, setShowActivityLog] = useState(false);
 
   const handleAlertClick = (potId: string) => {
+    if (!potId) {
+      onNavigateToDevices?.();
+      return;
+    }
     onNavigateToPot(potId);
   };
 
@@ -73,9 +80,14 @@ const HomeScreen = ({
       />
       <OverviewDonut data={donutData} />
 
+      {/* Ask or command the farm in Thai, by text or voice */}
+      <section className="px-5 py-3">
+        <AssistantPanel compact onUpgrade={onNavigateToPlans} />
+      </section>
+
       {/* Hardware Status Button */}
       <button
-        onClick={() => setShowHardwarePanel(true)}
+        onClick={onNavigateToDevices}
         className="fixed bottom-24 left-4 z-30 w-14 h-14 rounded-full bg-gradient-to-br from-harvest to-primary shadow-lg flex items-center justify-center hover:scale-110 transition-transform active:scale-95"
       >
         <Cpu className="w-6 h-6 text-white" />
@@ -159,7 +171,7 @@ const HomeScreen = ({
             <span className="text-xs font-medium text-foreground text-center">สถิติ</span>
           </button>
           <button
-            onClick={() => setShowHardwarePanel(true)}
+            onClick={onNavigateToDevices}
             className="premium-card p-4 flex flex-col items-center gap-2 hover:shadow-soft-lg transition-all active:scale-95"
           >
             <span className="text-xs font-medium text-foreground text-center">อุปกรณ์</span>
@@ -183,23 +195,25 @@ const HomeScreen = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center p-3 rounded-xl bg-primary/5">
               <DollarSign className="w-5 h-5 text-primary mx-auto mb-1" />
-              <p className="text-2xl font-bold text-primary">฿45k</p>
-              <p className="text-xs text-muted-foreground">กำไรคาดการณ์/เดือน</p>
+              <p className="text-2xl font-bold text-primary">{farm.pots.length}</p>
+              <p className="text-xs text-muted-foreground">กระถางทั้งหมด</p>
             </div>
             <div className="text-center p-3 rounded-xl bg-accent/5">
               <TrendingUp className="w-5 h-5 text-accent mx-auto mb-1" />
-              <p className="text-2xl font-bold text-accent">14.2°</p>
-              <p className="text-xs text-muted-foreground">Brix ล่าสุด (บันทึก)</p>
+              <p className="text-2xl font-bold text-accent">{lastRecord ? `${lastRecord.value}°` : '-'}</p>
+              <p className="text-xs text-muted-foreground truncate">
+                Brix ล่าสุด{lastRecord ? ` (${farm.pots.find((p) => p.id === lastRecord.potId)?.name ?? ''})` : ''}
+              </p>
             </div>
             <div className="text-center p-3 rounded-xl bg-primary/5">
               <BarChart3 className="w-5 h-5 text-primary mx-auto mb-1" />
-              <p className="text-2xl font-bold text-primary">5</p>
+              <p className="text-2xl font-bold text-primary">{counts.ready}</p>
               <p className="text-xs text-muted-foreground">พร้อมเก็บเกี่ยว</p>
             </div>
             <div className="text-center p-3 rounded-xl bg-alert/5">
               <Bug className="w-5 h-5 text-alert mx-auto mb-1" />
-              <p className="text-2xl font-bold text-alert">ต่ำ</p>
-              <p className="text-xs text-muted-foreground">ความเสี่ยงศัตรูพืช</p>
+              <p className="text-2xl font-bold text-alert">{lowBattery + offline}</p>
+              <p className="text-xs text-muted-foreground">อุปกรณ์ต้องดูแล</p>
             </div>
           </div>
         </div>
@@ -217,10 +231,10 @@ const HomeScreen = ({
             </div>
             <div className="text-left">
               <h3 className="font-semibold text-foreground">การแจ้งเตือน</h3>
-              <p className="text-sm text-muted-foreground">น้ำ ปุ๋ย ศัตรูพืช</p>
+              <p className="text-sm text-muted-foreground">น้ำ อุณหภูมิ เก็บเกี่ยว อุปกรณ์</p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-alert text-white text-sm font-bold">4</span>
+          <span className="px-3 py-1 rounded-full bg-alert text-white text-sm font-bold">{alerts.length}</span>
         </button>
       </section>
 
@@ -232,8 +246,12 @@ const HomeScreen = ({
               <CloudRain className="w-5 h-5 text-accent" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground">พยากรณ์อากาศวันนี้</h3>
-              <p className="text-sm text-muted-foreground">แดดจัด 32°C • ความชื้น 65% • ไม่มีฝน</p>
+              <h3 className="font-semibold text-foreground">สภาพในแปลงตอนนี้</h3>
+              <p className="text-sm text-muted-foreground">
+                {farm.pots.length
+                  ? `อุณหภูมิเฉลี่ย ${Math.round(farm.pots.reduce((t, p) => t + p.temperature, 0) / farm.pots.length)}°C • ความชื้นอากาศ ${Math.round(farm.pots.reduce((t, p) => t + p.humidity, 0) / farm.pots.length)}% • ความชื้นดิน ${Math.round(farm.pots.reduce((t, p) => t + p.moisture, 0) / farm.pots.length)}%`
+                  : 'ยังไม่มีกระถาง'}
+              </p>
             </div>
           </div>
         </div>
@@ -249,10 +267,6 @@ const HomeScreen = ({
       <DailyReportModal
         isOpen={showDailyReport}
         onClose={() => setShowDailyReport(false)}
-      />
-      <HardwareStatusPanel
-        isOpen={showHardwarePanel}
-        onClose={() => setShowHardwarePanel(false)}
       />
       <FlavorRecipeLibrary
         isOpen={showFlavorLibrary}

@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { ChevronLeft, Droplets, Bug, ThermometerSun, CloudRain, Bell, Leaf, AlertTriangle, CheckCircle2, Clock, Settings } from 'lucide-react';
+import { ChevronLeft, Droplets, CloudRain, Bell, AlertTriangle, CheckCircle2, Clock, Settings } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { useFarm } from '@/hooks/useFarm';
+import { addLog, deriveAlerts } from '@/lib/backend/farm';
+import { read, write } from '@/lib/backend/store';
+import { sendIotCommand } from '@/lib/iot';
 
 interface AlertsScreenProps {
   onBack?: () => void;
@@ -9,81 +14,76 @@ interface AlertsScreenProps {
 
 interface Alert {
   id: string;
-  type: 'water' | 'fertilizer' | 'pest' | 'weather' | 'harvest';
+  type: 'water' | 'device' | 'weather' | 'harvest';
   title: string;
   description: string;
   time: string;
   isRead: boolean;
   severity: 'info' | 'warning' | 'critical';
   potName?: string;
+  potId?: string;
 }
 
+type Settings = Record<Alert['type'], boolean>;
+const DEFAULT_SETTINGS: Settings = { water: true, device: true, weather: true, harvest: true };
+
 const AlertsScreen = ({ onBack }: AlertsScreenProps) => {
-  const [alerts, setAlerts] = useState<Alert[]>([
-    {
-      id: '1',
-      type: 'water',
-      title: 'ถึงเวลารดน้ำแล้ว!',
-      description: 'กระถาง เมลอน A1-A6 ความชื้นต่ำกว่า 40%',
-      time: '5 นาทีที่แล้ว',
-      isRead: false,
-      severity: 'warning',
-      potName: 'เมลอน A1-A6',
-    },
-    {
-      id: '2',
-      type: 'fertilizer',
-      title: 'กำหนดให้ปุ๋ยวันนี้',
-      description: 'แปลง B ครบรอบให้ปุ๋ย NPK 15-15-15 (ใส่มือ)',
-      time: '2 ชั่วโมงที่แล้ว',
-      isRead: false,
-      severity: 'info',
-    },
-    {
-      id: '3',
-      type: 'pest',
-      title: 'เตือนศัตรูพืชตามฤดู',
-      description: 'ช่วงนี้มักพบเพลี้ยไฟ ควรฉีดพ่นป้องกัน',
-      time: '6 ชั่วโมงที่แล้ว',
-      isRead: false,
-      severity: 'warning',
-    },
-    {
-      id: '4',
-      type: 'weather',
-      title: 'พยากรณ์: ฝนตกหนัก',
-      description: 'คาดว่าจะมีฝน 60% พรุ่งนี้ระบบจะลดรอบพ่นหมอกอัตโนมัติ',
-      time: '1 วันที่แล้ว',
-      isRead: true,
-      severity: 'info',
-    },
-    {
-      id: '5',
-      type: 'harvest',
-      title: 'พร้อมเก็บเกี่ยว!',
-      description: 'สตรอเบอร์รี่ #03 Brix บันทึกล่าสุด 14° ถึงเป้าแล้ว',
-      time: '1 วันที่แล้ว',
-      isRead: true,
-      severity: 'info',
-      potName: 'สตรอเบอร์รี่ #03',
-    },
-  ]);
-
-  const [notificationSettings, setNotificationSettings] = useState({
-    water: true,
-    fertilizer: true,
-    pest: true,
-    weather: true,
-    harvest: true,
-  });
-
+  const { user } = useAuth();
+  const { farm, update } = useFarm();
+  const uid = user?.id ?? 'guest';
+  const [readIds, setReadIds] = useState<string[]>(() => read<string[]>(`alerts.read.${uid}`, []));
+  const [notificationSettings, setSettingsState] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(`alerts.settings.${uid}`, {}) }));
   const [showSettings, setShowSettings] = useState(false);
+
+  const setNotificationSettings = (next: Settings) => {
+    setSettingsState(next);
+    write(`alerts.settings.${uid}`, next);
+  };
+  const saveRead = (ids: string[]) => {
+    setReadIds(ids);
+    write(`alerts.read.${uid}`, ids);
+  };
+
+  // Alerts come from the farm itself, so they clear when the cause clears.
+  const alerts: Alert[] = deriveAlerts(farm)
+    .map((a): Alert => {
+      const type: Alert['type'] = a.id.startsWith('dry-') ? 'water' : a.id.startsWith('hot-') ? 'weather' : a.id.startsWith('ready-') ? 'harvest' : 'device';
+      const pot = farm.pots.find((p) => p.id === a.potId);
+      const description =
+        type === 'water' ? `${a.potName} ความชื้นดิน ${pot?.moisture}% ต่ำกว่า 30% ควรรดน้ำ`
+        : type === 'weather' ? `${a.potName} ร้อนเกินไป ควรเปิดพัดลมหรือพ่นหมอก`
+        : type === 'harvest' ? `${a.potName} Brix ล่าสุดถึงเป้า ${pot?.targetBrix}° แล้ว`
+        : `${a.title} ตรวจสอบที่หน้า จัดการอุปกรณ์`;
+      return {
+        id: a.id,
+        type,
+        title: a.title,
+        description,
+        time: 'ตอนนี้',
+        isRead: readIds.includes(a.id),
+        severity: a.type === 'critical' ? 'critical' : a.type === 'warning' ? 'warning' : 'info',
+        potName: a.potName,
+        potId: a.potId,
+      };
+    })
+    .filter((a) => notificationSettings[a.type]);
+
+  const waterNow = async (alert: Alert) => {
+    if (!alert.potId) return;
+    try {
+      const res = await sendIotCommand('water_all', alert.potId);
+      update((f) => addLog(f, `รดน้ำ ${alert.potName} (จากการแจ้งเตือน)`));
+      toast.success('ส่งคำสั่งเปิดปั๊มแล้ว', { description: res.simulated ? 'โหมดจำลอง ยังไม่ได้ต่อกล่องควบคุม' : undefined });
+      markAsRead(alert.id);
+    } catch {
+      toast.error('ส่งคำสั่งไม่สำเร็จ ลองใหม่อีกครั้ง');
+    }
+  };
 
   const getAlertIcon = (type: Alert['type']) => {
     switch (type) {
       case 'water': return <Droplets className="w-5 h-5" />;
-      case 'fertilizer': return <Leaf className="w-5 h-5" />;
-      case 'pest': return <Bug className="w-5 h-5" />;
+      case 'device': return <AlertTriangle className="w-5 h-5" />;
       case 'weather': return <CloudRain className="w-5 h-5" />;
       case 'harvest': return <CheckCircle2 className="w-5 h-5" />;
     }
@@ -94,29 +94,27 @@ const AlertsScreen = ({ onBack }: AlertsScreenProps) => {
     if (severity === 'warning') return 'bg-harvest/10 text-harvest border-harvest/20';
     switch (type) {
       case 'water': return 'bg-primary/10 text-primary border-primary/20';
-      case 'fertilizer': return 'bg-primary/10 text-primary border-primary/20';
-      case 'pest': return 'bg-alert/10 text-alert border-alert/20';
+      case 'device': return 'bg-alert/10 text-alert border-alert/20';
       case 'weather': return 'bg-accent/10 text-accent border-accent/20';
       case 'harvest': return 'bg-harvest/10 text-harvest border-harvest/20';
     }
   };
 
-  const markAsRead = (alertId: string) => {
-    setAlerts(alerts.map(a => a.id === alertId ? { ...a, isRead: true } : a));
-  };
+  function markAsRead(alertId: string) {
+    if (!readIds.includes(alertId)) saveRead([...readIds, alertId]);
+  }
 
   const markAllAsRead = () => {
-    setAlerts(alerts.map(a => ({ ...a, isRead: true })));
+    saveRead([...new Set([...readIds, ...alerts.map((a) => a.id)])]);
     toast.success('อ่านการแจ้งเตือนทั้งหมดแล้ว');
   };
 
   const unreadCount = alerts.filter(a => !a.isRead).length;
 
   const alertTypeLabels = {
-    water: 'แจ้งเตือนรดน้ำ/พ่นหมอก',
-    fertilizer: 'แจ้งเตือนให้ปุ๋ย (ใส่มือ)',
-    pest: 'แจ้งเตือนศัตรูพืช',
-    weather: 'แจ้งเตือนสภาพอากาศ',
+    water: 'แจ้งเตือนดินแห้ง/รดน้ำ',
+    weather: 'แจ้งเตือนอุณหภูมิสูง',
+    device: 'แจ้งเตือนอุปกรณ์ออฟไลน์/แบตต่ำ',
     harvest: 'แจ้งเตือนเก็บเกี่ยว',
   };
 
@@ -233,8 +231,7 @@ const AlertsScreen = ({ onBack }: AlertsScreenProps) => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      toast.success('เปิดปั๊มน้ำแล้ว!');
-                      markAsRead(alert.id);
+                      void waterNow(alert);
                     }}
                     className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium"
                   >
@@ -271,16 +268,16 @@ const AlertsScreen = ({ onBack }: AlertsScreenProps) => {
               <span>รดน้ำ/ความชื้น</span>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Leaf className="w-3 h-3 text-primary" />
-              <span>ปุ๋ย/บำรุงรักษา</span>
-            </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Bug className="w-3 h-3 text-alert" />
-              <span>ศัตรูพืช/โรค</span>
-            </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
               <CloudRain className="w-3 h-3 text-accent" />
-              <span>สภาพอากาศ</span>
+              <span>อุณหภูมิสูง</span>
+            </div>
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <CheckCircle2 className="w-3 h-3 text-harvest" />
+              <span>พร้อมเก็บเกี่ยว</span>
+            </div>
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <AlertTriangle className="w-3 h-3 text-alert" />
+              <span>อุปกรณ์</span>
             </div>
           </div>
         </div>

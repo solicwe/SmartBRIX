@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight, ChevronLeft, Check, Scan, Wifi, Leaf, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import CropMark from '@/components/CropMark';
 
 interface OnboardingWizardProps {
   isOpen: boolean;
@@ -165,7 +166,7 @@ const OnboardingWizard = ({ isOpen, onComplete, onClose }: OnboardingWizardProps
                       : 'border-border bg-card hover:border-primary/50'
                   }`}
                 >
-                  <span className="text-3xl block mb-2">{crop.emoji}</span>
+                  <CropMark crop={crop.emoji} size="md" className="mb-2" />
                   <p className="font-semibold text-foreground">{crop.name}</p>
                   <p className="text-xs text-muted-foreground">{crop.description}</p>
                 </button>

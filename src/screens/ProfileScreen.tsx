@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ChevronRight, Bell, Shield, HelpCircle, LogOut, Volume2, Smartphone, User, Check, Crown, Edit3, Receipt } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import IoTDevicesModal from '@/components/IoTDevicesModal';
 import SubscriptionModal from '@/components/SubscriptionModal';
 import { useAuth } from '@/hooks/useAuth';
 import HandleChangeModal from '@/components/HandleChangeModal';
@@ -11,14 +10,14 @@ import { nameSchema } from '@/lib/backend/schemas';
 
 interface ProfileScreenProps {
   onNavigateToOrders?: () => void;
+  onNavigateToDevices?: () => void;
 }
 
-const ProfileScreen = ({ onNavigateToOrders }: ProfileScreenProps) => {
+const ProfileScreen = ({ onNavigateToOrders, onNavigateToDevices }: ProfileScreenProps) => {
   const { user, subscription, signOut, updateProfile } = useAuth();
   const { preferences, updatePreference } = useNotifications();
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showHandleChange, setShowHandleChange] = useState(false);
-  const [showIoTDevices, setShowIoTDevices] = useState(false);
   const [showSubscription, setShowSubscription] = useState(false);
   const [userName, setUserName] = useState(user?.name ?? '');
 
@@ -184,7 +183,7 @@ const ProfileScreen = ({ onNavigateToOrders }: ProfileScreenProps) => {
             />
           </div>
           <button
-            onClick={() => setShowIoTDevices(true)}
+            onClick={onNavigateToDevices}
             className="w-full flex items-center justify-between p-4 border-b border-border hover:bg-muted/50 transition-colors"
           >
             <div className="flex items-center gap-3">
@@ -302,12 +301,6 @@ const ProfileScreen = ({ onNavigateToOrders }: ProfileScreenProps) => {
       <HandleChangeModal
         isOpen={showHandleChange}
         onClose={() => setShowHandleChange(false)}
-      />
-
-      {/* IoT Devices Modal */}
-      <IoTDevicesModal
-        isOpen={showIoTDevices}
-        onClose={() => setShowIoTDevices(false)}
       />
 
       {/* Subscription Modal */}

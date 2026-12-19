@@ -13,10 +13,11 @@ import SeasonalRecommendScreen from '@/screens/SeasonalRecommendScreen';
 import AlertsScreen from '@/screens/AlertsScreen';
 import BrixRecordScreen from '@/screens/BrixRecordScreen';
 import OrdersScreen from '@/screens/OrdersScreen';
+import DevicesScreen from '@/screens/DevicesScreen';
 import OnboardingWizard from '@/components/OnboardingWizard';
 import { useAuth } from '@/hooks/useAuth';
 
-type SubScreen = 'analytics' | 'cost-calculator' | 'growth-timeline' | 'seasonal-recommend' | 'alerts' | 'brix-record' | 'orders' | null;
+type SubScreen = 'analytics' | 'cost-calculator' | 'growth-timeline' | 'seasonal-recommend' | 'alerts' | 'brix-record' | 'orders' | 'devices' | null;
 
 const Index = () => {
   const { user } = useAuth();
@@ -99,6 +100,9 @@ const Index = () => {
     if (activeSubScreen === 'brix-record') {
       return <BrixRecordScreen onBack={handleBackFromSubScreen} />;
     }
+    if (activeSubScreen === 'devices') {
+      return <DevicesScreen onBack={handleBackFromSubScreen} />;
+    }
     if (activeSubScreen === 'orders') {
       return <OrdersScreen onBack={handleBackFromSubScreen} />;
     }
@@ -119,6 +123,8 @@ const Index = () => {
             onNavigateToSeasonalRecommend={handleNavigateToSeasonalRecommend}
             onNavigateToAlerts={handleNavigateToAlerts}
             onNavigateToBrixRecord={handleNavigateToBrixRecord}
+            onNavigateToDevices={() => setActiveSubScreen('devices')}
+            onNavigateToPlans={() => handleTabChange('me')}
           />
         );
       case 'pots':
@@ -128,7 +134,7 @@ const Index = () => {
       case 'market':
         return <MarketScreen />;
       case 'me':
-        return <ProfileScreen onNavigateToOrders={() => setActiveSubScreen('orders')} />;
+        return <ProfileScreen onNavigateToOrders={() => setActiveSubScreen('orders')} onNavigateToDevices={() => setActiveSubScreen('devices')} />;
       default:
         return (
           <HomeScreen
@@ -140,6 +146,8 @@ const Index = () => {
             onNavigateToSeasonalRecommend={handleNavigateToSeasonalRecommend}
             onNavigateToAlerts={handleNavigateToAlerts}
             onNavigateToBrixRecord={handleNavigateToBrixRecord}
+            onNavigateToDevices={() => setActiveSubScreen('devices')}
+            onNavigateToPlans={() => handleTabChange('me')}
           />
         );
     }

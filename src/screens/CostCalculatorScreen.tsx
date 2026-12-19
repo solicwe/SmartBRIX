@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, Calculator, TrendingUp, DollarSign, Leaf, Package, BarChart3 } from 'lucide-react';
 import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line, Legend } from 'recharts';
+import CropMark from '@/components/CropMark';
 
 interface CostCalculatorScreenProps {
   onBack?: () => void;
@@ -8,21 +9,21 @@ interface CostCalculatorScreenProps {
 
 const CostCalculatorScreen = ({ onBack }: CostCalculatorScreenProps) => {
   // Basic Settings
-  const [plotSize, setPlotSize] = useState(100);
+  const [plotSize, setPlotSize] = useState(1);
   const [plantType, setPlantType] = useState('melon');
   const [duration, setDuration] = useState(90);
 
   // Custom Costs (per rai)
-  const [fertilizerCostPerRai, setFertilizerCostPerRai] = useState(150);
-  const [waterCostPerMonth, setWaterCostPerMonth] = useState(80);
-  const [laborCostPerRai, setLaborCostPerRai] = useState(200);
-  const [seedCostPerRai, setSeedCostPerRai] = useState(120);
-  const [equipmentCost, setEquipmentCost] = useState(5000);
+  const [fertilizerCostPerRai, setFertilizerCostPerRai] = useState(15000);
+  const [waterCostPerMonth, setWaterCostPerMonth] = useState(1500);
+  const [laborCostPerRai, setLaborCostPerRai] = useState(20000);
+  const [seedCostPerRai, setSeedCostPerRai] = useState(6000);
+  const [equipmentCost, setEquipmentCost] = useState(60000);
   const [otherCost, setOtherCost] = useState(0);
 
   // Custom Revenue
-  const [yieldPerRai, setYieldPerRai] = useState(2500);
-  const [customPricePerKg, setCustomPricePerKg] = useState(45);
+  const [yieldPerRai, setYieldPerRai] = useState(3000);
+  const [customPricePerKg, setCustomPricePerKg] = useState(60);
 
   // Calculated values
   const fertilizerCost = plotSize * fertilizerCostPerRai;
@@ -60,16 +61,15 @@ const CostCalculatorScreen = ({ onBack }: CostCalculatorScreenProps) => {
     });
   }
 
-  // ROI comparison data
-  const roiComparison = [
-    { cycle: 'รอบ 1', roi: parseFloat(roi) || 0, cost: totalCost, profit: netProfit },
-    { cycle: 'รอบ 2', roi: (parseFloat(roi) || 0) * 1.15, cost: totalCost * 0.85, profit: netProfit * 1.2 },
-    { cycle: 'รอบ 3', roi: (parseFloat(roi) || 0) * 1.25, cost: totalCost * 0.75, profit: netProfit * 1.35 },
-    { cycle: 'รอบ 4', roi: (parseFloat(roi) || 0) * 1.3, cost: totalCost * 0.7, profit: netProfit * 1.45 },
-  ];
+  // Equipment is bought once, so later cycles carry only the running costs.
+  const roiComparison = [1, 2, 3, 4].map((n) => {
+    const cost = n === 1 ? totalCost : totalCost - equipmentCost;
+    const profit = grossRevenue - cost;
+    return { cycle: `รอบ ${n}`, roi: cost > 0 ? parseFloat(((profit / cost) * 100).toFixed(1)) : 0, cost, profit };
+  });
 
   const plantOptions = [
-    { id: 'melon', emoji: 'melon', name: 'เมลอน', defaultPrice: 45, defaultYield: 2500 },
+    { id: 'melon', emoji: 'melon', name: 'เมลอน', defaultPrice: 60, defaultYield: 3000 },
     { id: 'tomato', emoji: 'tomato', name: 'มะเขือเทศ', defaultPrice: 35, defaultYield: 3000 },
     { id: 'strawberry', emoji: 'strawberry', name: 'สตรอเบอร์รี่', defaultPrice: 120, defaultYield: 800 },
     { id: 'watermelon', emoji: 'watermelon', name: 'แตงโม', defaultPrice: 15, defaultYield: 4000 },
@@ -151,7 +151,7 @@ const CostCalculatorScreen = ({ onBack }: CostCalculatorScreenProps) => {
                       : 'border-border bg-card hover:border-primary/50'
                   }`}
                 >
-                  <span className="text-xl block">{plant.emoji}</span>
+                  <CropMark crop={plant.emoji} size="sm" />
                   <span className="text-[10px] text-muted-foreground">{plant.name}</span>
                 </button>
               ))}

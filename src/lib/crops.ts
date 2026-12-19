@@ -11,15 +11,17 @@ export interface Crop {
   code: string;
   tint: string;
   description: string;
+  // Real photo in public/crops/<id>.jpg (see CREDITS.md there).
+  photo?: boolean;
 }
 
 export const CROPS: Crop[] = [
-  { id: 'melon', name: 'เมลอน', code: 'ML', tint: '80 45% 42%', description: 'หวานฉ่ำ พรีเมียม' },
-  { id: 'tomato', name: 'มะเขือเทศ', code: 'TM', tint: '4 62% 48%', description: 'ผลแดงสด กรอบอร่อย' },
-  { id: 'strawberry', name: 'สตรอเบอร์รี่', code: 'SB', tint: '345 62% 48%', description: 'หอมหวาน รสเข้ม' },
-  { id: 'grape', name: 'องุ่น', code: 'GR', tint: '280 28% 45%', description: 'คุณภาพ Wine-Grade' },
-  { id: 'watermelon', name: 'แตงโม', code: 'WM', tint: '150 42% 36%', description: 'ผลใหญ่ เนื้อแดง' },
-  { id: 'pepper', name: 'พริกหวาน', code: 'PP', tint: '36 72% 45%', description: 'สีสด รสหวาน' },
+  { id: 'melon', photo: true, name: 'เมลอน', code: 'ML', tint: '80 45% 42%', description: 'หวานฉ่ำ พรีเมียม' },
+  { id: 'tomato', photo: true, name: 'มะเขือเทศ', code: 'TM', tint: '4 62% 48%', description: 'ผลแดงสด กรอบอร่อย' },
+  { id: 'strawberry', photo: true, name: 'สตรอเบอร์รี่', code: 'SB', tint: '345 62% 48%', description: 'หอมหวาน รสเข้ม' },
+  { id: 'grape', photo: true, name: 'องุ่น', code: 'GR', tint: '280 28% 45%', description: 'คุณภาพ Wine-Grade' },
+  { id: 'watermelon', photo: true, name: 'แตงโม', code: 'WM', tint: '150 42% 36%', description: 'ผลใหญ่ เนื้อแดง' },
+  { id: 'pepper', photo: true, name: 'พริกหวาน', code: 'PP', tint: '36 72% 45%', description: 'สีสด รสหวาน' },
   { id: 'cucumber', name: 'แตงกวา', code: 'CU', tint: '100 38% 38%', description: 'กรอบ สดชื่น' },
 ];
 

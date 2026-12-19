@@ -3,6 +3,7 @@ import { Plus, Edit3, Trash2, DollarSign, Eye, Send, ChevronRight, Sparkles } fr
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import CreateRecipeModal from '@/components/CreateRecipeModal';
+import CropMark from '@/components/CropMark';
 
 interface MyRecipe {
   id: string;
@@ -26,7 +27,7 @@ const initialRecipes: MyRecipe[] = [
     name: 'Ultra Sweet Honeydew',
     emoji: 'melon',
     description: 'สูตรลับสำหรับความหวานสูงสุดในเมลอน Honeydew',
-    price: 7,
+    price: 49,
     isPublished: true,
     sales: 42,
     views: 156,
@@ -41,7 +42,7 @@ const initialRecipes: MyRecipe[] = [
     name: 'Quick Harvest Tomato',
     emoji: 'tomato',
     description: 'วงจรการเติบโตที่เหมาะสมสำหรับการเก็บเกี่ยวมะเขือเทศเร็วขึ้น',
-    price: 5,
+    price: 29,
     isPublished: false,
     sales: 0,
     views: 0,
@@ -126,7 +127,7 @@ const CreateScreen = () => {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">รายได้รวม</p>
-                <p className="text-2xl font-bold text-foreground">${totalEarnings}</p>
+                <p className="text-2xl font-bold text-foreground">฿{totalEarnings.toLocaleString()}</p>
               </div>
             </div>
             <div className="text-right">
@@ -186,9 +187,7 @@ const CreateScreen = () => {
               >
                 <div className="flex items-start gap-3">
                   {/* Emoji */}
-                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 to-accent/10 flex items-center justify-center text-3xl flex-shrink-0">
-                    {recipe.emoji}
-                  </div>
+                  <CropMark crop={recipe.emoji} size="lg" className="flex-shrink-0" />
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
@@ -204,7 +203,7 @@ const CreateScreen = () => {
 
                     {/* Stats Row */}
                     <div className="flex items-center gap-4 text-xs">
-                      <span className="font-bold text-primary">${recipe.price}</span>
+                      <span className="font-bold text-primary">฿{recipe.price}</span>
                       <span className="flex items-center gap-1 text-muted-foreground">
                         <Eye className="w-3 h-3" /> {recipe.views}
                       </span>
@@ -254,7 +253,7 @@ const CreateScreen = () => {
           </h3>
           <ul className="space-y-1 text-sm text-muted-foreground">
             <li>• เพิ่มรายละเอียดวิธีการของคุณ</li>
-            <li>• ตั้งราคาที่แข่งขันได้ ($3-$10 ขายดีที่สุด)</li>
+            <li>• ตั้งราคาที่แข่งขันได้ (29-99 บาท ขายดีที่สุด)</li>
             <li>• ระบุค่า Target Brix ที่ชัดเจน</li>
             <li>• ตอบคำถามผู้ซื้ออย่างรวดเร็ว</li>
           </ul>
