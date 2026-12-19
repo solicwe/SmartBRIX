@@ -1,7 +1,53 @@
 # SmartBrix
 
-Web app for running a small smart farm. You watch sensor readings, log Brix values you measured
-by hand, and send on/off commands to the pumps, misters and fans in the greenhouse.
+ระบบจัดการสวนอัจฉริยะที่ช่วยให้เกษตรกรปลูกผลผลิตที่ **รสชาติสม่ำเสมอ** วัดความหวาน (Brix) ได้ คาดการณ์เกรดก่อนเก็บเกี่ยว
+ปรับสูตรปลูกได้ และขายสูตรที่ได้ผลให้เกษตรกรคนอื่นผ่านตลาดสูตรปลูก
+
+A web app for running a small smart farm: watch sensor readings, log Brix by hand, send commands to pumps,
+misters and fans, and trade growing recipes in a marketplace.
+
+**ลองเลย / Live demo:** https://solicwe.github.io/SmartBRIX/ (กด "ทดลองใช้ทันที (ฟาร์มสาธิต)")
+
+<p>
+  <img src="docs/screenshots/01-home.jpg" width="19%" alt="Home" />
+  <img src="docs/screenshots/03-pot.jpg" width="19%" alt="Pot detail" />
+  <img src="docs/screenshots/04-market.jpg" width="19%" alt="Recipe market" />
+  <img src="docs/screenshots/06-seller.jpg" width="19%" alt="Seller centre" />
+  <img src="docs/screenshots/07-devices.jpg" width="19%" alt="Devices" />
+</p>
+
+## ปัญหาที่แก้ (Pain points)
+
+| ใคร | ปัญหา |
+|---|---|
+| เกษตรกรไทย | ผลผลิตดีแต่รสชาติไม่สม่ำเสมอ ขึ้นกับสภาพอากาศ |
+| | คาดการณ์คุณภาพก่อนเก็บเกี่ยวไม่ได้ จึงสูญเสียโอกาสขายราคาดี |
+| | ใช้ทรัพยากรแบบลองผิดลองถูก ต้นทุนสูงและมีของเสีย |
+| ร้านอาหารและผู้ซื้อในประเทศ | วัตถุดิบคุณภาพไม่คงที่ คุมรสชาติอาหารยาก ต้องปรับเมนูตามแต่ละล็อต |
+| | ไม่มีข้อมูลคุณภาพล่วงหน้า เช่น ความหวานและเนื้อสัมผัส |
+| ตลาดพรีเมียมและผู้ซื้อต่างประเทศ | ไม่มั่นใจความสม่ำเสมอของสินค้าเกษตรไทย ต้องทำ QC หลังเก็บเกี่ยวซึ่งแพง |
+
+## SmartBrix ตอบอย่างไร
+
+| ปัญหา | สิ่งที่ทำได้ในแอป | สถานะ |
+|---|---|---|
+| รสชาติไม่สม่ำเสมอ | ตั้งเป้า Brix รายกระถาง เลือกสูตรเร่งหวาน / เร่งโต / สมดุล เห็นเกรดที่คาดไว้ก่อนใช้ | ใช้งานได้ |
+| คาดการณ์ไม่ได้ | บันทึก Brix จาก refractometer ได้เกรด A+ ถึง C และจำนวนวันที่คาดว่าจะถึงเป้า | ใช้งานได้ |
+| ลองผิดลองถูก | ผู้ช่วยฟาร์มรับคำสั่งภาษาไทย (พิมพ์หรือพูด) เช่น "อยากให้เมลอนหวานขึ้น" แล้วเปลี่ยนสูตรและสั่งอุปกรณ์ให้ | ใช้งานได้ (ทำงานตามชุดคำสั่งที่กำหนด ไม่ใช่ LLM) |
+| ไม่เห็นภาพรวมฟาร์ม | แดชบอร์ด แจ้งเตือนเชิงรุก สถิติ รายงานประจำวัน ต้นทุน-กำไร (ROI) | ใช้งานได้ |
+| ความรู้ปลูกไม่ถูกส่งต่อ | ตลาดสูตรปลูก: ผู้ขายตั้งร้านและลงสูตร ผู้ซื้อค้นหา รีวิว แชท ซื้อ แล้วใช้สูตรกับกระถางได้ทันที | ใช้งานได้ (ชำระเงินแบบทดสอบ) |
+| สั่งงานอุปกรณ์ | รดน้ำ พ่นหมอก พัดลม รีสตาร์ท ลงทะเบียนอุปกรณ์ด้วยรหัสหรือ QR | โหมดจำลอง (ส่งถึงเซิร์ฟเวอร์ ยังไม่ต่อ MQTT กับ ESP32) |
+| ควบคุมต่อเนื่องแม้เน็ตหลุด | Edge control บนกล่องควบคุม | ยังไม่ทำ (ต้องใช้ฮาร์ดแวร์ ESP32) |
+
+ภาพรวมฟีเจอร์ทั้งหมดดูได้ในแอป: หน้าแรก > "ดูฟีเจอร์ทั้งหมด"
+
+<p>
+  <img src="docs/screenshots/02-features.jpg" width="24%" alt="Feature list" />
+  <img src="docs/screenshots/05-recipe.jpg" width="24%" alt="Recipe detail" />
+</p>
+
+> ข้อมูลฟาร์ม ตลาด แชท และรีวิวเก็บในเบราว์เซอร์ของผู้ใช้ (ยังไม่มีเซิร์ฟเวอร์กลาง) ร้านตัวอย่างในตลาดเป็นข้อมูลสมมติ
+> และตอบแชทอัตโนมัติ 1 ครั้งโดยระบุชัดเจน ค่าแบตและสัญญาณของอุปกรณ์เป็นค่าตัวอย่างจนกว่า ESP32 จะส่งค่าจริง
 
 ## Requirements
 
@@ -15,14 +61,6 @@ npm run dev
 ```
 
 The dev server runs on http://localhost:8080.
-
-## Demo for a presentation
-
-On the sign-in screen, tap "ทดลองใช้ทันที (ฟาร์มสาธิต)". It signs in to a demo account
-(`demo@smartbrix.test`, password made on first use and kept in this browser) with a seeded farm, without typing anything. The home screen then has a
-banner, "ดูฟีเจอร์ทั้งหมด", that opens the feature list (`src/screens/ShowcaseScreen.tsx`; also
-in Profile). Each row says whether the feature works now, runs in simulated mode, or waits for the
-ESP32 controller, and tapping a row opens that screen.
 
 ## Scripts
 
@@ -102,13 +140,13 @@ reload. A new account starts with a demo farm of 5 pots.
 
 ```
 src/
-  components/     Shared UI pieces and modals
+  components/     Shared UI pieces and modals (components/market: the shop and recipe pages)
   screens/        Full screens rendered by the bottom nav
   pages/          Router entry points
   hooks/          React context for auth, the cart and the farm
   data/           Fixed lists the pickers offer
   integrations/   Supabase client
-  lib/backend/    Accounts, cart, orders, payment, the farm. Swap this out for a server.
+  lib/backend/    Accounts, cart, orders, payment, the farm, the market. Swap this out for a server.
   lib/assistant.ts  Thai command parser for the farm assistant
   lib/capacitor/  Wrappers for the native builds
 supabase/
@@ -130,6 +168,9 @@ as simulated, so a demo does not stop on a network error.
 `npm run build` produces a static bundle in `dist/`. Any static host will serve it, for example
 Netlify, Vercel or Nginx. The app is a single page app, so point all unknown routes back to
 `index.html`.
+
+The repo also publishes itself to GitHub Pages (`.github/workflows/deploy.yml`) on every push to `main`;
+set Settings > Pages > Source to GitHub Actions once.
 
 ## Mobile builds
 
