@@ -1,8 +1,8 @@
 # SmartBrix
 
 A smart-farm web app that tracks fruit sweetness (Brix), forecasts the harvest grade before picking, and lets
-growers sell recipes that work in a small marketplace. Prototype built by a team of five for Thammasat Startup
-2026 (Thai Possible to Global Business), where the team took part as a participating team.
+growers sell recipes that work in a small marketplace. A team of five entered Thammasat Startup 2026 (Thai Possible to
+Global Business) as a participating team; I wrote this prototype myself as the team's AI developer.
 
 [Live demo](https://solicwe.github.io/SmartBRIX/) · [Security notes](docs/SECURITY.md) ·
 [![CI](https://github.com/solicwe/SmartBRIX/actions/workflows/ci.yml/badge.svg)](https://github.com/solicwe/SmartBRIX/actions/workflows/ci.yml)
